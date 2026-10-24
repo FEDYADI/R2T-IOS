@@ -1205,13 +1205,6 @@ struct ContentView: View {
             .background(background)
             .navigationTitle("Ayarlar")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: ToolbarItemPlacement.topBarTrailing) {
-                    Button(action: { showSettings = false }) {
-                        Text("Bağla")
-                    }
-                }
-            }
             .task {
                 settingsSounds = UserDefaults.standard.object(forKey: "r2t_ui_sounds") as? Bool ?? true
                 await loadSettingsPrivacy()
