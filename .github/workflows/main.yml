@@ -54,3 +54,11 @@ jobs:
           cp -R "$APP_PATH" Payload/
           zip -r R2T-unsigned.ipa Payload
           rm -rf Payload
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: R2T-unsigned-IPA
+          path: R2T-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 3
