@@ -57,6 +57,14 @@ jobs:
             build 2>&1 | tee build.log
           echo "Build log saxlanıldı."
 
+      - name: Print build errors
+        if: always()
+        run: |
+          if [ -f build.log ]; then
+            echo "===== XCODE ERRORS ====="
+            grep -n -E -A 4 -B 3 'error:|BUILD FAILED|Multiple commands produce|No image named|actool' build.log | tail -n 160 || true
+          fi
+
       - name: Package unsigned IPA
         run: |
           APP_PATH="build/Build/Products/Release-iphoneos/R2T.app"
