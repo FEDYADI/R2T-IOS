@@ -1,13 +1,53 @@
 name: R2T iOS Build
 
-on: [push]
+on: [push, workflow_dispatch]
 
 jobs:
   build:
     runs-on: macos-15
+
     steps:
-      - uses: actions/checkout@v4
-      - name: Check Swift
-        run: swift --version
-      - name: Parse Swift files
-        run: swiftc -parse R2T/Config.swift R2T/ContentView.swift R2T/R2TApp.swift
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Create Xcode project
+        run: |
+          cat > project.yml <<'PROJECT'
+          name: R2T
+          options:
+            bundleIdPrefix: lat.r2t
+            deploymentTarget:
+              iOS: "16.0"
+          targets:
+            R2T:
+              type: application
+              platform: iOS
+              sources:
+                - R2T
+              settings:
+                base:
+                  PRODUCT_BUNDLE_IDENTIFIER: lat.r2t.app
+                  SWIFT_VERSION: "5.0"
+                  TARGETED_DEVICE_FAMILY: "1,2"
+                  INFOPLIST_KEY_CFBundleDisplayName: R2T
+                  GENERATE_INFOPLIST_FILE: YES
+          PROJECT
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Build iOS Simulator app
+        run: |
+          xcodebuild \
+            -project R2T.xcodeproj \
+            -scheme R2T \
+            -sdk iphonesimulator \
+            -configuration Debug \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Upload simulator app
+        uses: actions/upload-artifact@v4
+        with:
+          name: R2T-iOS-Simulator
+          path: build/Build/Products/Debug-iphonesimulator/R2T.app
