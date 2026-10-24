@@ -1143,144 +1143,71 @@ struct ContentView: View {
 
     private var settingsView: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    settingsSectionTitle("Hesab", icon: "person.crop.circle.fill")
-
-                    VStack(alignment: .leading, spacing: 12) {
-                        settingsInfoRow(
-                            "İstifadəçi adı",
-                            value: "@\((currentUser["username"] as? String) ?? "user")",
-                            icon: "at"
-                        )
-                        Divider().overlay(.white.opacity(0.08))
-                        settingsInfoRow(
-                            "E-poçt",
-                            value: (currentUser["email"] as? String) ?? "Göstərilmir",
-                            icon: "envelope"
-                        )
-
-                        Button {
-                            showSettings = false
-                            showEditProfile = true
-                        } label: {
-                            Label("Profili redaktə et", systemImage: "pencil")
-                                .font(.system(size: 14, weight: .semibold))
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 12)
-                                .background(neonBlue.opacity(0.18))
-                                .clipShape(RoundedRectangle(cornerRadius: 12))
-                        }
-                        .buttonStyle(.plain)
+            List {
+                Section("Hesab") {
+                    settingsInfoRow(
+                        "İstifadəçi adı",
+                        value: "@\\((currentUser["username"] as? String) ?? "user")",
+                        icon: "at"
+                    )
+                    settingsInfoRow(
+                        "E-poçt",
+                        value: (currentUser["email"] as? String) ?? "Göstərilmir",
+                        icon: "envelope"
+                    )
+                    Button("Profili redaktə et") {
+                        showSettings = false
+                        showEditProfile = true
                     }
-                    .padding(15)
-                    .background(panel)
-                    .clipShape(RoundedRectangle(cornerRadius: 18))
+                }
 
-                    settingsSectionTitle("Tətbiq", icon: "slider.horizontal.3")
-
-                    VStack(spacing: 0) {
-                        Toggle(isOn: $settingsSounds) {
-                            Label("Düymə səsləri", systemImage: "speaker.wave.2")
-                                .font(.system(size: 15, weight: .medium))
-                        }
-                        .tint(neonBlue)
-                        .padding(15)
+                Section("Tətbiq") {
+                    Toggle("Düymə səsləri", isOn: $settingsSounds)
                         .onChange(of: settingsSounds) { _, value in
                             UserDefaults.standard.set(value, forKey: "r2t_ui_sounds")
                         }
 
-                        Divider().overlay(.white.opacity(0.08))
+                    settingsInfoRow("Görünüş", value: "Tünd rejim", icon: "moon.stars")
+                    settingsInfoRow("Tətbiq dili", value: "Azərbaycan dili", icon: "globe")
+                }
 
-                        settingsInfoRow(
-                            "Görünüş",
-                            value: "Tünd rejim",
-                            icon: "moon.stars"
-                        )
+                Section("Məxfilik") {
+                    Toggle("Mesaj məxfiliyi", isOn: Binding(
+                        get: { settingsPrivacyEnabled },
+                        set: { value in
+                            Task { await updateSettingsPrivacy(value) }
+                        }
+                    ))
+                    .disabled(settingsPrivacyLoading || settingsPrivacySaving)
 
-                        Divider().overlay(.white.opacity(0.08))
-
-                        settingsInfoRow(
-                            "Tətbiq dili",
-                            value: "Azərbaycan dili",
-                            icon: "globe"
-                        )
+                    if settingsPrivacyLoading || settingsPrivacySaving {
+                        ProgressView()
                     }
-                    .padding(.horizontal, 14)
-                    .background(panel)
-                    .clipShape(RoundedRectangle(cornerRadius: 18))
 
-                    settingsSectionTitle("Məxfilik", icon: "lock.shield.fill")
-
-                    VStack(alignment: .leading, spacing: 10) {
-                        Toggle(isOn: Binding(
-                            get: { settingsPrivacyEnabled },
-                            set: { value in
-                                Task { await updateSettingsPrivacy(value) }
-                            }
-                        )) {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("Mesaj məxfiliyi")
-                                    .font(.system(size: 15, weight: .semibold))
-                                Text("Mesaj məxfiliyi server hesabına tətbiq olunur.")
-                                    .font(.system(size: 12))
-                                    .foregroundStyle(.white.opacity(0.6))
-                            }
-                        }
-                        .tint(neonBlue)
-                        .disabled(settingsPrivacyLoading || settingsPrivacySaving)
-                        .padding(15)
-
-                        if settingsPrivacyLoading || settingsPrivacySaving {
-                            ProgressView()
-                                .tint(neonBlue)
-                                .padding(.horizontal, 15)
-                        }
-
-                        if !settingsPrivacyError.isEmpty {
-                            Text(settingsPrivacyError)
-                                .font(.system(size: 12))
-                                .foregroundStyle(.red)
-                                .padding(.horizontal, 15)
-                                .padding(.bottom, 12)
-                        }
-
-                        Button {
-                            Task { await loadSettingsPrivacy() }
-                        } label: {
-                            Label("Məxfilik ayarını yenilə", systemImage: "arrow.clockwise")
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(neonBlue)
-                                .padding(.horizontal, 15)
-                                .padding(.bottom, 15)
-                        }
-                        .buttonStyle(.plain)
+                    if !settingsPrivacyError.isEmpty {
+                        Text(settingsPrivacyError)
+                            .foregroundStyle(.red)
                     }
-                    .background(panel)
-                    .clipShape(RoundedRectangle(cornerRadius: 18))
 
-                    Button(role: .destructive) {
+                    Button("Məxfilik ayarını yenilə") {
+                        Task { await loadSettingsPrivacy() }
+                    }
+                }
+
+                Section {
+                    Button("Hesabdan çıxış et", role: .destructive) {
                         showSettings = false
                         logout()
-                    } label: {
-                        Label("Hesabdan çıxış et", systemImage: "rectangle.portrait.and.arrow.right")
-                            .font(.system(size: 15, weight: .semibold))
-                            .frame(maxWidth: .infinity)
-                            .padding(15)
-                            .background(Color.red.opacity(0.12))
-                            .clipShape(RoundedRectangle(cornerRadius: 14))
                     }
-                    .buttonStyle(.plain)
                 }
-                .padding(16)
             }
-            .background(background.ignoresSafeArea())
+            .scrollContentBackground(.hidden)
+            .background(background)
             .navigationTitle("Ayarlar")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Bağla") { showSettings = false }
-                        .foregroundStyle(neonBlue)
                 }
             }
             .task {
