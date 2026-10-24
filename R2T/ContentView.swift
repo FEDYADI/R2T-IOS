@@ -22,15 +22,21 @@ struct ContentView: View {
     )
 
     var body: some View {
-        ZStack {
-            background.ignoresSafeArea()
+        GeometryReader { geometry in
+            ZStack {
+                background.ignoresSafeArea()
 
-            if isLoggedIn {
-                homeView
-            } else {
-                loginView
+                if isLoggedIn {
+                    homeView
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    loginView
+                        .frame(maxWidth: .infinity, minHeight: geometry.size.height, alignment: .top)
+                }
             }
+            .frame(width: geometry.size.width, height: geometry.size.height)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .preferredColorScheme(.dark)
     }
 
