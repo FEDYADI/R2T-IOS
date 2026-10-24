@@ -1,9 +1,10 @@
 name: R2T iOS Build
 
-on:
+“on”:
 workflow_dispatch:
 push:
-branches: [main]
+branches:
+- main
 
 jobs:
 build:
@@ -12,12 +13,9 @@ runs-on: macos-15
 steps:
   - name: Checkout repository
     uses: actions/checkout@v4
-  - name: Select Xcode
-    run: |
-      xcodebuild -version
-      swift --version
+  - name: Check Swift version
+    run: swift --version
   - name: Check Swift files
-    run: |
-      swiftc -parse R2T/Config.swift R2T/ContentView.swift R2T/R2TApp.swift
+    run: swiftc -parse R2T/Config.swift R2T/ContentView.swift R2T/R2TApp.swift
   - name: Build status
-    run: echo "R2T iOS source check completed."
+    run: echo "R2T Swift source check completed."
