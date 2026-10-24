@@ -12,6 +12,7 @@ struct ContentView: View {
     @State private var currentUser: [String: Any] = [:]
 
     @State private var selectedTab = 0
+    @State private var showSideMenu = false
     @State private var messages: [[String: Any]] = []
     @State private var posts: [[String: Any]] = []
     @State private var postText = ""
@@ -196,23 +197,110 @@ struct ContentView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay {
+            if showSideMenu {
+                ZStack(alignment: .leading) {
+                    Color.black.opacity(0.55)
+                        .ignoresSafeArea()
+                        .onTapGesture {
+                            withAnimation(.easeInOut(duration: 0.25)) {
+                                showSideMenu = false
+                            }
+                        }
+
+                    VStack(alignment: .leading, spacing: 0) {
+                        HStack(spacing: 12) {
+                            Image("R2TLogo")
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 54, height: 54)
+                                .clipShape(RoundedRectangle(cornerRadius: 15))
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("R2T")
+                                    .font(.system(size: 25, weight: .bold))
+                                    .foregroundStyle(neonBlue)
+                                Text("@\\(currentUser["username"] as? String ?? "user")")
+                                    .font(.caption)
+                                    .foregroundStyle(.white.opacity(0.65))
+                            }
+                        }
+                        .padding(20)
+
+                        Rectangle()
+                            .fill(.white.opacity(0.1))
+                            .frame(height: 1)
+
+                        sideMenuItem("house.fill", title: "Ana səhifə", tab: 0)
+                        sideMenuItem("bubble.left.and.bubble.right.fill", title: "Söhbətlər", tab: 1)
+                        sideMenuItem("person.crop.circle.fill", title: "Profil", tab: 2)
+
+                        Spacer()
+
+                        Button {
+                            withAnimation(.easeInOut(duration: 0.25)) {
+                                showSideMenu = false
+                            }
+                            logout()
+                        } label: {
+                            Label("Hesabdan çıxış", systemImage: "rectangle.portrait.and.arrow.right")
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundStyle(.red)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(18)
+                        }
+                    }
+                    .frame(width: 290)
+                    .frame(maxHeight: .infinity)
+                    .background(panel)
+                    .transition(.move(edge: .leading))
+                }
+                .zIndex(10)
+            }
+        }
+    }
+
+    private func sideMenuItem(_ symbol: String, title: String, tab: Int) -> some View {
+        Button {
+            selectedTab = tab
+            withAnimation(.easeInOut(duration: 0.25)) {
+                showSideMenu = false
+            }
+        } label: {
+            Label(title, systemImage: symbol)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(selectedTab == tab ? neonBlue : .white)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(18)
+                .background(selectedTab == tab ? neonBlue.opacity(0.12) : .clear)
+        }
+        .buttonStyle(.plain)
     }
 
     private var postFeedView: some View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
-                Image("R2TLogo")
-                    .resizable().scaledToFit()
-                    .frame(width: 40, height: 40)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("R2T")
-                        .font(.system(size: 24, weight: .bold))
-                        .foregroundStyle(neonBlue)
-                    Text("Sosial dünya səninlə")
-                        .font(.caption)
-                        .foregroundStyle(.white.opacity(0.6))
+                Button {
+                    withAnimation(.easeInOut(duration: 0.25)) {
+                        showSideMenu = true
+                    }
+                } label: {
+                    HStack(spacing: 10) {
+                        Image("R2TLogo")
+                            .resizable().scaledToFit()
+                            .frame(width: 40, height: 40)
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("R2T")
+                                .font(.system(size: 24, weight: .bold))
+                                .foregroundStyle(neonBlue)
+                            Text("Sosial dünya səninlə")
+                                .font(.caption)
+                                .foregroundStyle(.white.opacity(0.6))
+                        }
+                    }
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
                 Spacer()
                 Button {
                     Task { await loadPosts() }
