@@ -155,4 +155,23 @@ enum R2TAPI {
             authenticated: true
         )
     }
+
+
+    static func publicMessages() async throws -> [[String: Any]] {
+        let result = try await request(
+            "GET",
+            "/api/public/messages",
+            authenticated: true
+        )
+        return result["messages"] as? [[String: Any]] ?? []
+    }
+
+    static func sendPublicMessage(_ message: String) async throws {
+        _ = try await request(
+            "POST",
+            "/api/public/messages",
+            body: ["message": message],
+            authenticated: true
+        )
+    }
 }
