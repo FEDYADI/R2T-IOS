@@ -23,6 +23,14 @@ struct ContentView: View {
     @State private var inviteCode = ""
     @State private var groupActionError = ""
     @State private var groupActionBusy = false
+    @State private var activeGroup: [String: Any]?
+    @State private var activeGroupMessages: [[String: Any]] = []
+    @State private var activeGroupMembers: [[String: Any]] = []
+    @State private var groupChatText = ""
+    @State private var groupChatLoading = false
+    @State private var groupChatSending = false
+    @State private var groupChatError = ""
+    @State private var showGroupChat = false
     @State private var messages: [[String: Any]] = []
     @State private var posts: [[String: Any]] = []
     @State private var myProfilePosts: [[String: Any]] = []
@@ -88,6 +96,10 @@ struct ContentView: View {
         }
         .sheet(isPresented: $showSettings) {
             settingsView
+        }
+        .sheet(isPresented: $showGroupChat) {
+            groupChatView
+                .preferredColorScheme(.dark)
         }
         .task {
             if R2TAPI.loadToken() != nil {
@@ -1019,6 +1031,12 @@ struct ContentView: View {
                             .padding(12)
                             .background(panel)
                             .clipShape(RoundedRectangle(cornerRadius: 16))
+                            .contentShape(Rectangle())
+                            .onTapGesture {
+                                Task {
+                                    await openGroupChat(group)
+                                }
+                            }
                         }
                     }
                     .padding(16)
@@ -1106,6 +1124,194 @@ struct ContentView: View {
                 }
             }
             .preferredColorScheme(.dark)
+        }
+    }
+
+
+    @MainActor
+    private func openGroupChat(_ group: [String: Any]) async {
+        guard let id = group["id"] as? Int else {
+            groupActionError = "Qrup ID-si tapılmadı."
+            return
+        }
+
+        groupChatLoading = true
+        groupChatError = ""
+        activeGroup = group
+        activeGroupMessages = []
+        activeGroupMembers = []
+
+        do {
+            let info = try await R2TAPI.groupInfo(id)
+            activeGroup = info["group"] as? [String: Any] ?? group
+            activeGroupMembers = info["members"] as? [[String: Any]] ?? []
+            activeGroupMessages = try await R2TAPI.groupMessages(id)
+            showGroupChat = true
+        } catch {
+            groupChatError = error.localizedDescription
+        }
+
+        groupChatLoading = false
+    }
+
+    @MainActor
+    private func reloadGroupChat() async {
+        guard let id = activeGroup?["id"] as? Int else { return }
+
+        do {
+            let info = try await R2TAPI.groupInfo(id)
+            activeGroup = info["group"] as? [String: Any] ?? activeGroup
+            activeGroupMembers = info["members"] as? [[String: Any]] ?? []
+            activeGroupMessages = try await R2TAPI.groupMessages(id)
+            groupChatError = ""
+        } catch {
+            groupChatError = error.localizedDescription
+        }
+    }
+
+    @MainActor
+    private func sendGroupChatMessage() async {
+        guard let id = activeGroup?["id"] as? Int else { return }
+
+        let text = groupChatText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, !groupChatSending else { return }
+
+        groupChatSending = true
+        groupChatError = ""
+
+        do {
+            try await R2TAPI.sendGroupMessage(id, message: text)
+            groupChatText = ""
+            await reloadGroupChat()
+        } catch {
+            groupChatError = error.localizedDescription
+        }
+
+        groupChatSending = false
+    }
+
+    private var groupChatView: some View {
+        NavigationView {
+            VStack(spacing: 0) {
+                if !activeGroupMembers.isEmpty {
+                    DisclosureGroup("Üzvlər (\(activeGroupMembers.count))") {
+                        ForEach(Array(activeGroupMembers.enumerated()), id: \.offset) { _, member in
+                            HStack(spacing: 10) {
+                                Image(systemName: "person.crop.circle.fill")
+                                    .font(.title2)
+                                    .foregroundStyle(neonBlue)
+
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(member["name"] as? String
+                                         ?? member["username"] as? String
+                                         ?? "İstifadəçi")
+                                    if let role = member["role"] as? String {
+                                        Text(role == "owner" ? "Qrup sahibi" :
+                                             role == "admin" ? "Admin" : "Üzv")
+                                            .font(.caption)
+                                            .foregroundStyle(.white.opacity(0.6))
+                                    }
+                                }
+                                Spacer()
+                            }
+                            .padding(.vertical, 4)
+                        }
+                    }
+                    .padding()
+                }
+
+                if groupChatLoading {
+                    ProgressView("Yüklənir...")
+                        .padding()
+                }
+
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 12) {
+                            ForEach(Array(activeGroupMessages.enumerated()), id: \.offset) { index, message in
+                                VStack(alignment: .leading, spacing: 5) {
+                                    Text(message["name"] as? String
+                                         ?? message["username"] as? String
+                                         ?? "İstifadəçi")
+                                        .font(.caption.bold())
+                                        .foregroundStyle(neonBlue)
+
+                                    Text(message["message"] as? String ?? "")
+                                        .foregroundStyle(.white)
+                                        .textSelection(.enabled)
+
+                                    Text(message["created_at"] as? String ?? "")
+                                        .font(.system(size: 10))
+                                        .foregroundStyle(.white.opacity(0.45))
+                                }
+                                .padding(12)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(panel)
+                                .clipShape(RoundedRectangle(cornerRadius: 14))
+                                .id(index)
+                            }
+                        }
+                        .padding()
+                    }
+                    .onChange(of: activeGroupMessages.count) { count in
+                        if count > 0 {
+                            withAnimation {
+                                proxy.scrollTo(count - 1, anchor: .bottom)
+                            }
+                        }
+                    }
+                }
+
+                if !groupChatError.isEmpty {
+                    Text(groupChatError)
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                        .padding(.horizontal)
+                }
+
+                HStack(spacing: 10) {
+                    TextField("Mesaj yaz...", text: $groupChatText, axis: .vertical)
+                        .lineLimit(1...4)
+                        .padding(12)
+                        .background(panel)
+                        .clipShape(RoundedRectangle(cornerRadius: 18))
+
+                    Button {
+                        Task { await sendGroupChatMessage() }
+                    } label: {
+                        if groupChatSending {
+                            ProgressView()
+                        } else {
+                            Image(systemName: "paperplane.fill")
+                                .font(.system(size: 18, weight: .bold))
+                        }
+                    }
+                    .disabled(groupChatSending ||
+                              groupChatText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .padding(12)
+                    .background(neonBlue)
+                    .foregroundStyle(.white)
+                    .clipShape(Circle())
+                }
+                .padding()
+            }
+            .background(background.ignoresSafeArea())
+            .navigationTitle(activeGroup?["name"] as? String ?? "Qrup")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button("Bağla") {
+                        showGroupChat = false
+                    }
+                }
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button {
+                        Task { await reloadGroupChat() }
+                    } label: {
+                        Image(systemName: "arrow.clockwise")
+                    }
+                }
+            }
         }
     }
 
