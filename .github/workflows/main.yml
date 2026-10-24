@@ -1,6 +1,13 @@
 name: R2T iOS Build
 
-on: [push, workflow_dispatch]
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -32,6 +39,7 @@ jobs:
                   INFOPLIST_KEY_CFBundleDisplayName: R2T
                   GENERATE_INFOPLIST_FILE: YES
           PROJECT
+
           brew install xcodegen
           xcodegen generate
 
@@ -52,13 +60,14 @@ jobs:
           test -d "$APP_PATH"
           mkdir -p Payload
           cp -R "$APP_PATH" Payload/
-          zip -r R2T-unsigned.ipa Payload
+          /usr/bin/zip -qr R2T-unsigned.ipa Payload
           rm -rf Payload
 
-      - name: Upload unsigned IPA
-        uses: actions/upload-artifact@v4
+      - name: Publish IPA to GitHub Release
+        uses: softprops/action-gh-release@v2
         with:
-          name: R2T-unsigned-IPA
-          path: R2T-unsigned.ipa
-          if-no-files-found: error
-          retention-days: 3
+          tag_name: ios-build-${{ github.run_number }}
+          name: R2T iOS Build ${{ github.run_number }}
+          prerelease: true
+          files: R2T-unsigned.ipa
+          fail_on_unmatched_files: true
