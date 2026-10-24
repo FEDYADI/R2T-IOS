@@ -379,4 +379,65 @@ enum R2TAPI {
         )
     }
 
+
+    // Qeydiyyat və Google autentifikasiyası
+    static func register(
+        email: String,
+        username: String,
+        password: String,
+        name: String
+    ) async throws -> [String: Any] {
+        try await request(
+            "POST",
+            "/api/register",
+            body: [
+                "email": email,
+                "username": username,
+                "password": password,
+                "name": name
+            ]
+        )
+    }
+
+    static func verifyEmail(
+        email: String,
+        code: String
+    ) async throws -> [String: Any] {
+        let result = try await request(
+            "POST",
+            "/api/verify-email",
+            body: ["email": email, "code": code]
+        )
+
+        if let token = result["token"] as? String, !token.isEmpty {
+            try saveToken(token)
+        }
+        return result
+    }
+
+    static func resendVerification(email: String) async throws -> [String: Any] {
+        try await request(
+            "POST",
+            "/api/resend-verification",
+            body: ["email": email]
+        )
+    }
+
+    static func googleLogin(idToken: String) async throws -> [String: Any] {
+        let result = try await request(
+            "POST",
+            "/api/auth/google",
+            body: ["idToken": idToken]
+        )
+
+        if let token = result["token"] as? String, !token.isEmpty {
+            try saveToken(token)
+        } else {
+            throw APIError.server(
+                result["error"] as? String ?? "Google ilə giriş tamamlanmadı."
+            )
+        }
+        return result
+    }
+
 }

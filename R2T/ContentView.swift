@@ -5,6 +5,20 @@ import PhotosUI
 struct ContentView: View {
     @State private var email = ""
     @State private var password = ""
+
+    @State private var showRegisterSheet = false
+    @State private var showVerifySheet = false
+    @State private var registerName = ""
+    @State private var registerUsername = ""
+    @State private var registerEmail = ""
+    @State private var registerPassword = ""
+    @State private var verificationEmail = ""
+    @State private var verificationCode = ""
+    @State private var registrationBusy = false
+    @State private var verificationBusy = false
+    @State private var registrationStatus = ""
+    @State private var verificationStatus = ""
+
     @State private var showPassword = false
     @State private var isLoading = false
     @State private var statusMessage = ""
@@ -99,6 +113,14 @@ struct ContentView: View {
         }
         .sheet(isPresented: $showGroupChat) {
             groupChatView
+                .preferredColorScheme(.dark)
+        }
+        .sheet(isPresented: $showRegisterSheet) {
+            registrationView
+                .preferredColorScheme(.dark)
+        }
+        .sheet(isPresented: $showVerifySheet) {
+            verificationView
                 .preferredColorScheme(.dark)
         }
         .task {
@@ -198,7 +220,25 @@ struct ContentView: View {
                         .multilineTextAlignment(.center)
                 }
 
-                Text("Qeydiyyat növbəti mərhələdə əlavə ediləcək.")
+                Button {
+                    registerName = ""
+                    registerUsername = ""
+                    registerEmail = email
+                    registerPassword = ""
+                    registrationStatus = ""
+                    showRegisterSheet = true
+                } label: {
+                    HStack(spacing: 6) {
+                        Text("Hesabın yoxdur?")
+                            .foregroundStyle(.white.opacity(0.7))
+                        Text("Hesab yarat")
+                            .fontWeight(.bold)
+                            .foregroundStyle(neonBlue)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 10)
+                }
+                .disabled(isLoading)
                     .font(.footnote)
                     .foregroundStyle(neonBlue)
                     .frame(maxWidth: .infinity)
@@ -2321,6 +2361,253 @@ struct ContentView: View {
         Text(title)
             .font(.system(size: 12, weight: .bold))
             .foregroundStyle(.white.opacity(0.8))
+    }
+
+
+    private var registrationView: some View {
+        NavigationView {
+            Form {
+                Section("Şəxsi məlumatlar") {
+                    TextField("Ad və soyad", text: $registerName)
+                        .textContentType(.name)
+
+                    TextField("İstifadəçi adı", text: $registerUsername)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .textContentType(.username)
+                }
+
+                Section("Hesab məlumatları") {
+                    TextField("E-poçt ünvanı", text: $registerEmail)
+                        .keyboardType(.emailAddress)
+                        .textContentType(.emailAddress)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+
+                    SecureField("Şifrə (ən azı 8 simvol)", text: $registerPassword)
+                        .textContentType(.newPassword)
+                }
+
+                if !registrationStatus.isEmpty {
+                    Section {
+                        Text(registrationStatus)
+                            .foregroundStyle(.red)
+                    }
+                }
+
+                Section {
+                    Button {
+                        Task { await registerNow() }
+                    } label: {
+                        HStack {
+                            Spacer()
+                            if registrationBusy {
+                                ProgressView()
+                            } else {
+                                Text("HESAB YARAT")
+                                    .fontWeight(.bold)
+                            }
+                            Spacer()
+                        }
+                    }
+                    .disabled(registrationBusy)
+                }
+
+                Section {
+                    Text("Qeydiyyatı tamamlamaq üçün e-poçt ünvanına göndərilən təsdiq kodunu daxil etməlisən.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .background(background)
+            .navigationTitle("Qeydiyyat")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Bağla") {
+                        showRegisterSheet = false
+                    }
+                }
+            }
+        }
+    }
+
+    private var verificationView: some View {
+        NavigationView {
+            Form {
+                Section("E-poçt təsdiqi") {
+                    Text("Təsdiq kodu bu ünvana göndərilib:")
+                    Text(verificationEmail)
+                        .fontWeight(.semibold)
+
+                    TextField("6 rəqəmli kod", text: $verificationCode)
+                        .keyboardType(.numberPad)
+                        .textContentType(.oneTimeCode)
+                        .onChange(of: verificationCode) { newValue in
+                            verificationCode = String(
+                                newValue.filter { $0.isNumber }.prefix(6)
+                            )
+                        }
+                }
+
+                if !verificationStatus.isEmpty {
+                    Section {
+                        Text(verificationStatus)
+                            .foregroundStyle(
+                                verificationStatus.contains("uğurla")
+                                    ? .green : .red
+                            )
+                    }
+                }
+
+                Section {
+                    Button {
+                        Task { await verifyRegistrationCode() }
+                    } label: {
+                        HStack {
+                            Spacer()
+                            if verificationBusy {
+                                ProgressView()
+                            } else {
+                                Text("KODU TƏSDİQLƏ")
+                                    .fontWeight(.bold)
+                            }
+                            Spacer()
+                        }
+                    }
+                    .disabled(verificationBusy || verificationCode.count != 6)
+
+                    Button("Kodu yenidən göndər") {
+                        Task { await resendRegistrationCode() }
+                    }
+                    .disabled(verificationBusy)
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .background(background)
+            .navigationTitle("E-poçt təsdiqi")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Bağla") {
+                        showVerifySheet = false
+                    }
+                }
+            }
+        }
+    }
+
+    @MainActor
+    private func registerNow() async {
+        let cleanEmail = registerEmail
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased()
+        let username = registerUsername
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased()
+            .replacingOccurrences(of: "@", with: "")
+        let name = registerName.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        guard cleanEmail.contains("@"),
+              cleanEmail.split(separator: "@").count == 2 else {
+            registrationStatus = "Düzgün e-poçt ünvanı daxil et."
+            return
+        }
+
+        guard username.range(
+            of: "^[a-z0-9_]{3,24}$",
+            options: .regularExpression
+        ) != nil else {
+            registrationStatus = "İstifadəçi adı 3–24 simvol olmalı; yalnız ingilis hərfləri, rəqəmlər və _ istifadə et."
+            return
+        }
+
+        guard registerPassword.count >= 8 else {
+            registrationStatus = "Şifrə ən azı 8 simvol olmalıdır."
+            return
+        }
+
+        guard !name.isEmpty else {
+            registrationStatus = "Ad və soyadını daxil et."
+            return
+        }
+
+        registrationBusy = true
+        registrationStatus = ""
+        defer { registrationBusy = false }
+
+        do {
+            let result = try await R2TAPI.register(
+                email: cleanEmail,
+                username: username,
+                password: registerPassword,
+                name: name
+            )
+
+            guard result["verificationRequired"] as? Bool == true else {
+                registrationStatus = result["error"] as? String
+                    ?? "Qeydiyyat tamamlanmadı."
+                return
+            }
+
+            verificationEmail = result["email"] as? String ?? cleanEmail
+            verificationCode = ""
+            verificationStatus = ""
+            showRegisterSheet = false
+            showVerifySheet = true
+        } catch {
+            registrationStatus = error.localizedDescription
+        }
+    }
+
+    @MainActor
+    private func verifyRegistrationCode() async {
+        guard verificationCode.count == 6 else {
+            verificationStatus = "6 rəqəmli kodu daxil et."
+            return
+        }
+
+        verificationBusy = true
+        verificationStatus = ""
+        defer { verificationBusy = false }
+
+        do {
+            let result = try await R2TAPI.verifyEmail(
+                email: verificationEmail,
+                code: verificationCode
+            )
+
+            guard let token = result["token"] as? String, !token.isEmpty else {
+                verificationStatus = result["error"] as? String
+                    ?? "Təsdiq cavabında giriş tokeni tapılmadı."
+                return
+            }
+
+            currentUser = try await R2TAPI.currentUser()
+            isLoggedIn = true
+            selectedTab = 0
+            showVerifySheet = false
+            password = ""
+            statusMessage = ""
+            await loadMessages()
+        } catch {
+            verificationStatus = error.localizedDescription
+        }
+    }
+
+    @MainActor
+    private func resendRegistrationCode() async {
+        verificationBusy = true
+        verificationStatus = ""
+        defer { verificationBusy = false }
+
+        do {
+            _ = try await R2TAPI.resendVerification(email: verificationEmail)
+            verificationStatus = "Yeni təsdiq kodu göndərildi."
+        } catch {
+            verificationStatus = error.localizedDescription
+        }
     }
 
     @MainActor
