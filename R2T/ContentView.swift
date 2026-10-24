@@ -1147,7 +1147,7 @@ struct ContentView: View {
                 Section("Hesab") {
                     settingsInfoRow(
                         "İstifadəçi adı",
-                        value: "@\\((currentUser["username"] as? String) ?? "user")",
+                        value: "@\((currentUser["username"] as? String) ?? "user")",
                         icon: "at"
                     )
                     settingsInfoRow(
