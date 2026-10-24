@@ -59,6 +59,10 @@ struct ContentView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .preferredColorScheme(.dark)
+        .sheet(isPresented: $showOtherProfile) {
+            otherProfileView
+                .preferredColorScheme(.dark)
+        }
         .task {
             if R2TAPI.loadToken() != nil {
                 await restoreSession()
@@ -326,8 +330,16 @@ struct ContentView: View {
         return VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 10) {
                 Button {
-                    let authorID = post["user_id"] as? Int ?? post["author_id"] as? Int ?? 0
-                    openOtherProfile(authorID)
+                    let authorID = (post["user_id"] as? Int)
+                        ?? (post["user_id"] as? NSNumber)?.intValue
+                        ?? (post["author_id"] as? Int)
+                        ?? (post["author_id"] as? NSNumber)?.intValue
+                        ?? 0
+                    if authorID > 0 {
+                        openOtherProfile(authorID)
+                    } else {
+                        otherProfileError = "Müəllif ID-si paylaşım məlumatında tapılmadı."
+                    }
                 } label: {
                     HStack(spacing: 10) {
                         ZStack {
@@ -946,10 +958,6 @@ struct ContentView: View {
             editProfileSheet
                 .preferredColorScheme(.dark)
         }
-        .sheet(isPresented: $showOtherProfile) {
-            otherProfileView
-                .preferredColorScheme(.dark)
-        }
     }
 
     private var otherProfileView: some View {
@@ -1107,7 +1115,10 @@ struct ContentView: View {
     @MainActor
     private func openOtherProfile(_ id: Int) {
         guard id > 0 else { return }
-        if let myID = currentUser["id"] as? Int, myID == id {
+        let myID = (currentUser["id"] as? Int)
+            ?? (currentUser["id"] as? NSNumber)?.intValue
+        if myID == id {
+            showOtherProfile = false
             selectedTab = 2
             return
         }
