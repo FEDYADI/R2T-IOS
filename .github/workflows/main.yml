@@ -45,9 +45,3 @@ jobs:
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
             build
-
-      - name: Upload simulator app
-        uses: actions/upload-artifact@v4
-        with:
-          name: R2T-iOS-Simulator
-          path: build/Build/Products/Debug-iphonesimulator/R2T.app
