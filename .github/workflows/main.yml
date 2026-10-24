@@ -46,7 +46,8 @@ jobs:
       - name: Build iPhone app
         run: |
           set -o pipefail
-          xcodebuild \
+          BUILD_STATUS=0
+          if xcodebuild \
             -project R2T.xcodeproj \
             -scheme R2T \
             -sdk iphoneos \
@@ -54,9 +55,15 @@ jobs:
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
             SWIFT_OPTIMIZATION_LEVEL=-Onone \
-            build 2>&1 | tee build.log
-          echo "Build log saxlanıldı."
-
+            build 2>&1 | tee build.log; then
+            BUILD_STATUS=0
+          else
+            BUILD_STATUS=$?
+          fi
+          echo "===== ACTUAL XCODE ERRORS ====="
+          grep -n -E -A 5 -B 3 'error:|BUILD FAILED|Multiple commands produce|No image named|actool|AssetCatalog' build.log | tail -n 200 || true
+          echo "===== XCODE EXIT CODE: $BUILD_STATUS ====="
+          exit "$BUILD_STATUS"
       - name: Print build errors
         if: always()
         run: |
