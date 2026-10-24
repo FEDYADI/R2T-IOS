@@ -51,6 +51,7 @@ jobs:
             -sdk iphoneos \
             -configuration Release \
             -derivedDataPath build \
+            ASSETCATALOG_COMPILER_WARNINGS=YES \
             CODE_SIGNING_ALLOWED=NO \
             SWIFT_OPTIMIZATION_LEVEL=-Onone \
             SWIFT_VERSION=5.0 \
