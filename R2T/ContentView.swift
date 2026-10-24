@@ -38,13 +38,11 @@ struct ContentView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 VStack(spacing: 10) {
-                    Text("✦")
-                        .font(.system(size: 30, weight: .bold))
-                        .foregroundStyle(neonBlue)
-
-                    Text("R²T")
-                        .font(.system(size: 42, weight: .bold))
-                        .foregroundStyle(.white)
+                    Image("R2TLogo")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 100, height: 100)
+                        .accessibilityLabel("R2T loqosu")
 
                     Text("Sosial dünya səninlə")
                         .font(.system(size: 15))
@@ -161,9 +159,11 @@ struct ContentView: View {
 
     private var homeView: some View {
         VStack(spacing: 18) {
-            Text("R²T")
-                .font(.system(size: 42, weight: .bold))
-                .foregroundStyle(neonBlue)
+            Image("R2TLogo")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 100, height: 100)
+                .accessibilityLabel("R2T loqosu")
 
             Text("Giriş uğurludur!")
                 .font(.title2.bold())
