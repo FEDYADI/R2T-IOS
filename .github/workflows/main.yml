@@ -68,8 +68,10 @@ jobs:
         if: always()
         run: |
           if [ -f build.log ]; then
-            echo "===== XCODE ERRORS ====="
-            grep -n -E -A 4 -B 3 'error:|BUILD FAILED|Multiple commands produce|No image named|actool' build.log | tail -n 160 || true
+            echo "===== ACTUAL XCODE ERRORS ====="
+            grep -n -i -E -A 5 -B 3 'error:|warning:|asset catalog|rendition|contents.json|failed to|no image|actool' build.log | tail -n 220 || true
+          else
+            echo "build.log tapilmadi"
           fi
 
       - name: Package unsigned IPA
