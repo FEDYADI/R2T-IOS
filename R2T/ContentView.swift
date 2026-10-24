@@ -13,6 +13,16 @@ struct ContentView: View {
 
     @State private var selectedTab = 0
     @State private var showSideMenu = false
+    @State private var groups: [[String: Any]] = []
+    @State private var groupsLoading = false
+    @State private var groupsError = ""
+    @State private var showCreateGroup = false
+    @State private var showJoinGroup = false
+    @State private var newGroupName = ""
+    @State private var newGroupDescription = ""
+    @State private var inviteCode = ""
+    @State private var groupActionError = ""
+    @State private var groupActionBusy = false
     @State private var messages: [[String: Any]] = []
     @State private var posts: [[String: Any]] = []
     @State private var myProfilePosts: [[String: Any]] = []
@@ -193,6 +203,8 @@ struct ContentView: View {
                 postFeedView
             } else if selectedTab == 1 {
                 messagesPlaceholder
+            } else if selectedTab == 2 {
+                groupsView
             } else {
                 profileView
             }
@@ -200,7 +212,8 @@ struct ContentView: View {
             HStack(spacing: 0) {
                 tabButton("house.fill", title: "Ana səhifə", tab: 0)
                 tabButton("bubble.left.and.bubble.right.fill", title: "Söhbətlər", tab: 1)
-                tabButton("person.crop.circle.fill", title: "Profil", tab: 2)
+                tabButton("person.3.fill", title: "Qruplar", tab: 2)
+                tabButton("person.crop.circle.fill", title: "Profil", tab: 3)
             }
             .padding(.top, 11)
             .padding(.bottom, 5)
@@ -247,7 +260,8 @@ struct ContentView: View {
 
                         sideMenuItem("house.fill", title: "Ana səhifə", tab: 0)
                         sideMenuItem("bubble.left.and.bubble.right.fill", title: "Söhbətlər", tab: 1)
-                        sideMenuItem("person.crop.circle.fill", title: "Profil", tab: 2)
+                        sideMenuItem("person.3.fill", title: "Qruplar", tab: 2)
+                        sideMenuItem("person.crop.circle.fill", title: "Profil", tab: 3)
 
                         Spacer()
 
@@ -328,7 +342,7 @@ struct ContentView: View {
                         .clipShape(Circle())
                 }
                 Button {
-                    selectedTab = 2
+                    selectedTab = 3
                 } label: {
                     Image(systemName: "person.crop.circle")
                         .font(.system(size: 27))
@@ -692,7 +706,7 @@ struct ContentView: View {
                 Spacer()
 
                 Button {
-                    selectedTab = 2
+                    selectedTab = 3
                 } label: {
                     Image(systemName: "person.crop.circle")
                         .font(.system(size: 27))
@@ -875,6 +889,274 @@ struct ContentView: View {
             .clipShape(RoundedRectangle(cornerRadius: 16))
 
             Spacer(minLength: 0)
+        }
+    }
+
+
+    private var groupsView: some View {
+        VStack(spacing: 0) {
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Qruplar")
+                        .font(.system(size: 27, weight: .bold))
+                        .foregroundStyle(.white)
+                    Text("Birlikdə söhbət edin 💙")
+                        .font(.subheadline)
+                        .foregroundStyle(.white.opacity(0.6))
+                }
+                Spacer()
+                Button {
+                    Task { await loadGroups() }
+                } label: {
+                    Image(systemName: "arrow.clockwise")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(neonBlue)
+                        .padding(11)
+                        .background(panel)
+                        .clipShape(Circle())
+                }
+                Button {
+                    groupActionError = ""
+                    newGroupName = ""
+                    newGroupDescription = ""
+                    showCreateGroup = true
+                } label: {
+                    Image(systemName: "plus")
+                        .font(.system(size: 18, weight: .bold))
+                        .foregroundStyle(.white)
+                        .padding(11)
+                        .background(neonBlue)
+                        .clipShape(Circle())
+                }
+            }
+            .padding(16)
+
+            HStack(spacing: 10) {
+                Button {
+                    groupActionError = ""
+                    inviteCode = ""
+                    showJoinGroup = true
+                } label: {
+                    Label("Dəvət kodu ilə qoşul", systemImage: "link")
+                        .font(.system(size: 13, weight: .semibold))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 13)
+                        .background(panel)
+                        .clipShape(RoundedRectangle(cornerRadius: 13))
+                }
+            }
+            .padding(.horizontal, 16)
+
+            if !groupsError.isEmpty {
+                Text(groupsError)
+                    .font(.footnote)
+                    .foregroundStyle(.red)
+                    .padding(12)
+            }
+
+            if groupsLoading && groups.isEmpty {
+                Spacer()
+                ProgressView("Qruplar yüklənir…")
+                    .tint(neonBlue)
+                Spacer()
+            } else if groups.isEmpty {
+                Spacer()
+                Image(systemName: "person.3.fill")
+                    .font(.system(size: 44))
+                    .foregroundStyle(neonBlue)
+                    .padding(.bottom, 8)
+                Text("Hələ qrup yoxdur")
+                    .font(.system(size: 20, weight: .bold))
+                Text("Yeni qrup yarat və ya dəvət kodu ilə qoşul.")
+                    .font(.subheadline)
+                    .foregroundStyle(.white.opacity(0.6))
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 28)
+                Button("İlk qrupunu yarat") {
+                    newGroupName = ""
+                    newGroupDescription = ""
+                    showCreateGroup = true
+                }
+                .fontWeight(.bold)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 12)
+                .background(neonBlue)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .padding(.top, 14)
+                Spacer()
+            } else {
+                ScrollView {
+                    LazyVStack(spacing: 10) {
+                        ForEach(Array(groups.enumerated()), id: \.offset) { _, group in
+                            HStack(spacing: 12) {
+                                ZStack {
+                                    Circle().fill(neonBlue.opacity(0.16))
+                                    Image(systemName: "person.3.fill")
+                                        .font(.system(size: 21))
+                                        .foregroundStyle(neonBlue)
+                                }
+                                .frame(width: 54, height: 54)
+
+                                VStack(alignment: .leading, spacing: 5) {
+                                    Text(group["name"] as? String ?? "Adsız qrup")
+                                        .font(.system(size: 16, weight: .bold))
+                                        .foregroundStyle(.white)
+                                        .lineLimit(1)
+                                    Text("\(group["member_count"] as? Int ?? 1) üzv")
+                                        .font(.caption)
+                                        .foregroundStyle(.white.opacity(0.6))
+                                    let preview = (group["last_message_text"] as? String ?? "")
+                                    Text(preview.isEmpty ? "Hələ mesaj yoxdur" : preview)
+                                        .font(.system(size: 13))
+                                        .foregroundStyle(.white.opacity(0.65))
+                                        .lineLimit(2)
+                                }
+                                Spacer(minLength: 4)
+                                Image(systemName: "chevron.right")
+                                    .font(.caption.weight(.bold))
+                                    .foregroundStyle(neonBlue)
+                            }
+                            .padding(12)
+                            .background(panel)
+                            .clipShape(RoundedRectangle(cornerRadius: 16))
+                        }
+                    }
+                    .padding(16)
+                }
+            }
+        }
+        .task {
+            if groups.isEmpty {
+                await loadGroups()
+            }
+        }
+        .sheet(isPresented: $showCreateGroup) {
+            NavigationView {
+                Form {
+                    Section("Qrup məlumatları") {
+                        TextField("Qrupun adı", text: $newGroupName)
+                            .textInputAutocapitalization(.sentences)
+                        TextField("Təsvir (istəyə bağlı)", text: $newGroupDescription, axis: .vertical)
+                            .lineLimit(2...4)
+                    }
+                    if !groupActionError.isEmpty {
+                        Text(groupActionError).foregroundStyle(.red)
+                    }
+                    Section {
+                        Button {
+                            Task { await createGroupNow() }
+                        } label: {
+                            HStack {
+                                Spacer()
+                                if groupActionBusy {
+                                    ProgressView()
+                                } else {
+                                    Text("Qrup yarat").fontWeight(.bold)
+                                }
+                                Spacer()
+                            }
+                        }
+                        .disabled(groupActionBusy || newGroupName.trimmingCharacters(in: .whitespacesAndNewlines).count < 2)
+                    }
+                }
+                .navigationTitle("Yeni qrup")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Bağla") { showCreateGroup = false }
+                    }
+                }
+            }
+            .preferredColorScheme(.dark)
+        }
+        .sheet(isPresented: $showJoinGroup) {
+            NavigationView {
+                Form {
+                    Section("Dəvət kodu") {
+                        TextField("Dəvət kodunu daxil et", text: $inviteCode)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                    }
+                    if !groupActionError.isEmpty {
+                        Text(groupActionError).foregroundStyle(.red)
+                    }
+                    Section {
+                        Button {
+                            Task { await joinGroupNow() }
+                        } label: {
+                            HStack {
+                                Spacer()
+                                if groupActionBusy {
+                                    ProgressView()
+                                } else {
+                                    Text("Qrupa qoşul").fontWeight(.bold)
+                                }
+                                Spacer()
+                            }
+                        }
+                        .disabled(groupActionBusy || inviteCode.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    }
+                }
+                .navigationTitle("Qrupa qoşul")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Bağla") { showJoinGroup = false }
+                    }
+                }
+            }
+            .preferredColorScheme(.dark)
+        }
+    }
+
+    @MainActor
+    private func loadGroups() async {
+        groupsLoading = true
+        groupsError = ""
+        defer { groupsLoading = false }
+        do {
+            groups = try await R2TAPI.groups()
+        } catch {
+            groupsError = error.localizedDescription
+        }
+    }
+
+    @MainActor
+    private func createGroupNow() async {
+        let name = newGroupName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let description = newGroupDescription.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard (2...50).contains(name.count) else {
+            groupActionError = "Qrup adı 2–50 simvol olmalıdır."
+            return
+        }
+        groupActionBusy = true
+        groupActionError = ""
+        defer { groupActionBusy = false }
+        do {
+            _ = try await R2TAPI.createGroup(name: name, description: description)
+            showCreateGroup = false
+            await loadGroups()
+        } catch {
+            groupActionError = error.localizedDescription
+        }
+    }
+
+    @MainActor
+    private func joinGroupNow() async {
+        let code = inviteCode.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !code.isEmpty else {
+            groupActionError = "Dəvət kodunu daxil et."
+            return
+        }
+        groupActionBusy = true
+        groupActionError = ""
+        defer { groupActionBusy = false }
+        do {
+            try await R2TAPI.joinGroup(inviteToken: code)
+            showJoinGroup = false
+            await loadGroups()
+        } catch {
+            groupActionError = error.localizedDescription
         }
     }
 
@@ -1539,7 +1821,7 @@ struct ContentView: View {
             ?? (currentUser["id"] as? NSNumber)?.intValue
         if myID == id {
             showOtherProfile = false
-            selectedTab = 2
+            selectedTab = 3
             return
         }
         otherProfileID = id

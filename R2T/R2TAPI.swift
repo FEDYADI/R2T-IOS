@@ -324,4 +324,59 @@ enum R2TAPI {
         _ = try await request("DELETE", "/api/follow/\(id)", authenticated: true)
     }
 
+
+    // Qruplar: Android ilə eyni server API-si
+    static func groups() async throws -> [[String: Any]] {
+        let result = try await request(
+            "GET", "/api/groups", authenticated: true
+        )
+        return result["groups"] as? [[String: Any]] ?? []
+    }
+
+    static func createGroup(
+        name: String, description: String
+    ) async throws -> [String: Any] {
+        let result = try await request(
+            "POST", "/api/groups",
+            body: ["name": name, "description": description],
+            authenticated: true
+        )
+        guard let group = result["group"] as? [String: Any] else {
+            throw APIError.server("Qrup yaradılmadı.")
+        }
+        return group
+    }
+
+    static func joinGroup(inviteToken: String) async throws {
+        _ = try await request(
+            "POST", "/api/groups/join",
+            body: ["invite_token": inviteToken],
+            authenticated: true
+        )
+    }
+
+    static func groupInfo(_ id: Int) async throws -> [String: Any] {
+        try await request(
+            "GET", "/api/groups/\(id)", authenticated: true
+        )
+    }
+
+    static func groupMessages(_ id: Int) async throws -> [[String: Any]] {
+        let result = try await request(
+            "GET", "/api/groups/\(id)/messages",
+            authenticated: true
+        )
+        return result["messages"] as? [[String: Any]] ?? []
+    }
+
+    static func sendGroupMessage(
+        _ id: Int, message: String
+    ) async throws {
+        _ = try await request(
+            "POST", "/api/groups/\(id)/messages",
+            body: ["message": message],
+            authenticated: true
+        )
+    }
+
 }
