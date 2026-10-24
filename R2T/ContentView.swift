@@ -219,7 +219,7 @@ struct ContentView: View {
                                 Text("R2T")
                                     .font(.system(size: 25, weight: .bold))
                                     .foregroundStyle(neonBlue)
-                                Text("@\\(currentUser["username"] as? String ?? "user")")
+                                Text("@\(currentUser["username"] as? String ?? "user")")
                                     .font(.caption)
                                     .foregroundStyle(.white.opacity(0.65))
                             }
