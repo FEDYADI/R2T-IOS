@@ -1163,7 +1163,7 @@ struct ContentView: View {
 
                 Section("Tətbiq") {
                     Toggle("Düymə səsləri", isOn: $settingsSounds)
-                        .onChange(of: settingsSounds) { _, value in
+                        .onChange(of: settingsSounds) { value in
                             UserDefaults.standard.set(value, forKey: "r2t_ui_sounds")
                         }
 
