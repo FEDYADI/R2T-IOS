@@ -33,6 +33,16 @@ struct ContentView: View {
     @State private var profileSaving = false
     @State private var followerTotal = 0
     @State private var followingTotal = 0
+    @State private var otherProfile: [String: Any] = [:]
+    @State private var otherProfilePosts: [[String: Any]] = []
+    @State private var otherProfileReposts: [[String: Any]] = []
+    @State private var otherProfileLoading = false
+    @State private var otherProfileError = ""
+    @State private var otherProfileFollowing = false
+    @State private var otherProfileBusy = false
+    @State private var showOtherProfile = false
+    @State private var otherProfileID = 0
+
 
     private let background = Color(red: 7/255, green: 12/255, blue: 30/255)
     private let panel = Color(red: 15/255, green: 23/255, blue: 43/255)
@@ -315,25 +325,34 @@ struct ContentView: View {
 
         return VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 10) {
-                ZStack {
-                    Circle().fill(neonBlue.opacity(0.18)).frame(width: 43, height: 43)
-                    Text(String(name.prefix(1)).uppercased())
-                        .font(.headline)
-                        .foregroundStyle(neonBlue)
-                }
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 4) {
-                        Text(name).font(.system(size: 14, weight: .bold))
-                        if verified {
-                            Image(systemName: "checkmark.seal.fill")
+                Button {
+                    let authorID = post["user_id"] as? Int ?? post["author_id"] as? Int ?? 0
+                    openOtherProfile(authorID)
+                } label: {
+                    HStack(spacing: 10) {
+                        ZStack {
+                            Circle().fill(neonBlue.opacity(0.18)).frame(width: 43, height: 43)
+                            Text(String(name.prefix(1)).uppercased())
+                                .font(.headline)
                                 .foregroundStyle(neonBlue)
-                                .font(.system(size: 12))
+                        }
+                        VStack(alignment: .leading, spacing: 3) {
+                            HStack(spacing: 4) {
+                                Text(name).font(.system(size: 14, weight: .bold))
+                                if verified {
+                                    Image(systemName: "checkmark.seal.fill")
+                                        .foregroundStyle(neonBlue)
+                                        .font(.system(size: 12))
+                                }
+                            }
+                            Text("@\(username)")
+                                .font(.caption)
+                                .foregroundStyle(.white.opacity(0.5))
                         }
                     }
-                    Text("@\(username)")
-                        .font(.caption)
-                        .foregroundStyle(.white.opacity(0.5))
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
                 Spacer()
                 Menu {
                     ShareLink(item: "https://share.r2t.lat/p/\(id)") {
@@ -926,6 +945,221 @@ struct ContentView: View {
         .sheet(isPresented: $showEditProfile) {
             editProfileSheet
                 .preferredColorScheme(.dark)
+        }
+        .sheet(isPresented: $showOtherProfile) {
+            otherProfileView
+                .preferredColorScheme(.dark)
+        }
+    }
+
+    private var otherProfileView: some View {
+        NavigationStack {
+            ScrollView {
+                if otherProfileLoading {
+                    ProgressView("Profil yüklənir…")
+                        .tint(neonBlue)
+                        .padding(40)
+                } else if !otherProfileError.isEmpty && otherProfile.isEmpty {
+                    VStack(spacing: 12) {
+                        Text(otherProfileError)
+                            .foregroundStyle(.white.opacity(0.75))
+                        Button("Yenidən yoxla") {
+                            Task { await loadOtherProfile(otherProfileID) }
+                        }
+                        .buttonStyle(.borderedProminent)
+                    }
+                    .padding(30)
+                } else {
+                    VStack(alignment: .leading, spacing: 14) {
+                        ZStack(alignment: .bottomLeading) {
+                            profileImageURL(otherProfile["cover"] as? String)
+                                .frame(height: 160)
+                                .frame(maxWidth: .infinity)
+                                .clipped()
+                                .background(panel)
+                        }
+                        .clipShape(RoundedRectangle(cornerRadius: 18))
+
+                        HStack(alignment: .top, spacing: 12) {
+                            profileImageURL(otherProfile["avatar"] as? String)
+                                .frame(width: 76, height: 76)
+                                .clipShape(Circle())
+                                .overlay(Circle().stroke(background, lineWidth: 4))
+
+                            VStack(alignment: .leading, spacing: 6) {
+                                HStack(spacing: 5) {
+                                    Text(otherProfile["name"] as? String
+                                         ?? otherProfile["username"] as? String
+                                         ?? "R2T istifadəçisi")
+                                        .font(.system(size: 20, weight: .bold))
+                                    if otherProfile["verified"] as? Bool == true {
+                                        Image(systemName: "checkmark.seal.fill")
+                                            .foregroundStyle(neonBlue)
+                                    }
+                                }
+                                Text("@\(otherProfile["username"] as? String ?? "user")")
+                                    .font(.subheadline)
+                                    .foregroundStyle(neonBlue)
+
+                                HStack(spacing: 6) {
+                                    if otherProfile["is_developer"] as? Bool == true {
+                                        profileBadge("DEVELOPER", color: .red)
+                                    }
+                                    if otherProfile["is_fans"] as? Bool == true {
+                                        profileBadge("FANS", color: Color(red: 1, green: 0.29, blue: 0.51))
+                                    }
+                                }
+                            }
+                        }
+
+                        let bio = (otherProfile["bio"] as? String ?? "")
+                            .trimmingCharacters(in: .whitespacesAndNewlines)
+                        if !bio.isEmpty {
+                            Text(bio)
+                                .font(.system(size: 14))
+                        }
+
+                        HStack(spacing: 10) {
+                            profileStat("Paylaşım", count: otherProfilePosts.count)
+                            profileStat("Repost", count: otherProfileReposts.count)
+                        }
+
+                        if (otherProfile["id"] as? Int) != (currentUser["id"] as? Int) {
+                            Button {
+                                Task { await toggleOtherProfileFollow() }
+                            } label: {
+                                HStack {
+                                    if otherProfileBusy {
+                                        ProgressView().tint(.white)
+                                    } else {
+                                        Text(otherProfileFollowing ? "İzləmədən çıx" : "İzlə")
+                                            .fontWeight(.semibold)
+                                    }
+                                }
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 12)
+                                .background(otherProfileFollowing ? panel : neonBlue)
+                                .clipShape(Capsule())
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(otherProfileBusy)
+                        }
+
+                        Text("Paylaşımlar")
+                            .font(.title3.bold())
+                            .padding(.top, 8)
+
+                        if otherProfilePosts.isEmpty {
+                            Text("Hələ paylaşım yoxdur.")
+                                .foregroundStyle(.white.opacity(0.55))
+                        } else {
+                            ForEach(Array(otherProfilePosts.enumerated()), id: \.offset) { _, post in
+                                VStack(alignment: .leading, spacing: 8) {
+                                    Text(post["content"] as? String ?? "")
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                    HStack {
+                                        Label("\(post["likes"] as? Int ?? 0)", systemImage: "heart")
+                                        Label("\(post["comments"] as? Int ?? 0)", systemImage: "bubble.right")
+                                        Label("\(post["reposts"] as? Int ?? 0)", systemImage: "arrow.2.squarepath")
+                                    }
+                                    .font(.caption)
+                                    .foregroundStyle(.white.opacity(0.6))
+                                }
+                                .padding(14)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(panel)
+                                .clipShape(RoundedRectangle(cornerRadius: 14))
+                            }
+                        }
+
+                        if !otherProfileReposts.isEmpty {
+                            Text("Repostlar")
+                                .font(.title3.bold())
+                                .padding(.top, 8)
+                            ForEach(Array(otherProfileReposts.enumerated()), id: \.offset) { _, post in
+                                Text(post["content"] as? String ?? "")
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .padding(14)
+                                    .background(panel)
+                                    .clipShape(RoundedRectangle(cornerRadius: 14))
+                            }
+                        }
+                    }
+                    .padding(16)
+                }
+            }
+            .background(background)
+            .navigationTitle("Profil")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Bağla") { showOtherProfile = false }
+                }
+            }
+            .task(id: otherProfileID) {
+                if otherProfileID > 0 && otherProfile.isEmpty {
+                    await loadOtherProfile(otherProfileID)
+                }
+            }
+        }
+    }
+
+    @MainActor
+    private func openOtherProfile(_ id: Int) {
+        guard id > 0 else { return }
+        if let myID = currentUser["id"] as? Int, myID == id {
+            selectedTab = 2
+            return
+        }
+        otherProfileID = id
+        otherProfile = [:]
+        otherProfilePosts = []
+        otherProfileReposts = []
+        otherProfileError = ""
+        otherProfileFollowing = false
+        showOtherProfile = true
+        Task { await loadOtherProfile(id) }
+    }
+
+    @MainActor
+    private func loadOtherProfile(_ id: Int) async {
+        guard id > 0 else { return }
+        otherProfileLoading = true
+        otherProfileError = ""
+        defer { otherProfileLoading = false }
+        do {
+            async let userTask = R2TAPI.userProfile(id)
+            async let postsTask = R2TAPI.userProfilePosts(id)
+            async let followTask = R2TAPI.isFollowingUser(id)
+
+            let user = try await userTask
+            let result = try await postsTask
+            let following = try await followTask
+
+            otherProfile = user
+            otherProfilePosts = result.posts
+            otherProfileReposts = result.reposts
+            otherProfileFollowing = following
+        } catch {
+            otherProfileError = error.localizedDescription
+        }
+    }
+
+    @MainActor
+    private func toggleOtherProfileFollow() async {
+        guard otherProfileID > 0, !otherProfileBusy else { return }
+        otherProfileBusy = true
+        defer { otherProfileBusy = false }
+        do {
+            if otherProfileFollowing {
+                try await R2TAPI.unfollowUser(otherProfileID)
+                otherProfileFollowing = false
+            } else {
+                let result = try await R2TAPI.toggleFollowUser(otherProfileID)
+                otherProfileFollowing = result["following"] as? Bool ?? true
+            }
+        } catch {
+            otherProfileError = error.localizedDescription
         }
     }
 

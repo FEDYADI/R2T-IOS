@@ -279,4 +279,30 @@ enum R2TAPI {
         return (result["users"] as? [[String: Any]] ?? []).count
     }
 
+
+    static func userProfile(_ id: Int) async throws -> [String: Any] {
+        try await request("GET", "/api/users/\(id)", authenticated: true)
+    }
+
+    static func userProfilePosts(_ id: Int) async throws -> (posts: [[String: Any]], reposts: [[String: Any]]) {
+        let result = try await request("GET", "/api/users/\(id)/profile-posts", authenticated: true)
+        return (
+            result["posts"] as? [[String: Any]] ?? [],
+            result["reposts"] as? [[String: Any]] ?? []
+        )
+    }
+
+    static func isFollowingUser(_ id: Int) async throws -> Bool {
+        let result = try await request("GET", "/api/follow-status/\(id)", authenticated: true)
+        return result["following"] as? Bool ?? false
+    }
+
+    static func toggleFollowUser(_ id: Int) async throws -> [String: Any] {
+        try await request("POST", "/api/follow/\(id)", body: [:], authenticated: true)
+    }
+
+    static func unfollowUser(_ id: Int) async throws {
+        _ = try await request("DELETE", "/api/follow/\(id)", authenticated: true)
+    }
+
 }
