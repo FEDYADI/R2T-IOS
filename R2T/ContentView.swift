@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import PhotosUI
 
 struct ContentView: View {
     @State private var email = ""
@@ -22,6 +23,16 @@ struct ContentView: View {
     @State private var chatLoading = false
     @State private var sending = false
     @State private var chatError = ""
+
+    @State private var showEditProfile = false
+    @State private var editName = ""
+    @State private var editUsername = ""
+    @State private var editBio = ""
+    @State private var selectedAvatarItem: PhotosPickerItem?
+    @State private var selectedCoverItem: PhotosPickerItem?
+    @State private var profileSaving = false
+    @State private var followerTotal = 0
+    @State private var followingTotal = 0
 
     private let background = Color(red: 7/255, green: 12/255, blue: 30/255)
     private let panel = Color(red: 15/255, green: 23/255, blue: 43/255)
@@ -744,60 +755,383 @@ struct ContentView: View {
 
     private var profileView: some View {
         ScrollView {
-            VStack(spacing: 17) {
+            VStack(alignment: .leading, spacing: 0) {
                 HStack {
                     Text("Profil")
                         .font(.system(size: 27, weight: .bold))
                     Spacer()
-                    Button {
-                        logout()
-                    } label: {
+                    Button(action: logout) {
                         Image(systemName: "rectangle.portrait.and.arrow.right")
-                            .font(.system(size: 19))
+                            .font(.system(size: 18, weight: .semibold))
                             .foregroundStyle(.red)
                             .padding(11)
                             .background(panel)
                             .clipShape(Circle())
                     }
-                    .accessibilityLabel("Hesabdan çıx")
                 }
+                .padding(.horizontal, 16)
+                .padding(.top, 18)
+                .padding(.bottom, 16)
 
-                ZStack {
-                    Circle()
-                        .fill(neonBlue.opacity(0.15))
-                        .frame(width: 100, height: 100)
-                    Image(systemName: "person.fill")
-                        .font(.system(size: 44))
-                        .foregroundStyle(neonBlue)
+                ZStack(alignment: .bottomLeading) {
+                    profileImageURL(currentUser["cover"] as? String)
+                        .frame(height: 170)
+                        .frame(maxWidth: .infinity)
+                        .clipped()
+                        .background(
+                            LinearGradient(
+                                colors: [neonBlue.opacity(0.65), panel, background],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+
+                    LinearGradient(
+                        colors: [.clear, background.opacity(0.85)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .frame(height: 65)
                 }
-                .padding(.top, 16)
+                .clipShape(RoundedRectangle(cornerRadius: 18))
+                .padding(.horizontal, 14)
 
-                Text(currentUser["name"] as? String
-                     ?? currentUser["username"] as? String
-                     ?? "R2T istifadəçisi")
-                    .font(.title2.bold())
+                HStack(alignment: .top, spacing: 13) {
+                    profileImageURL(currentUser["avatar"] as? String)
+                        .frame(width: 82, height: 82)
+                        .clipShape(Circle())
+                        .overlay(Circle().stroke(background, lineWidth: 5))
+                        .background(Circle().fill(panel))
+                        .offset(y: -34)
+                        .padding(.bottom, -30)
 
-                if let username = currentUser["username"] as? String {
-                    Text("@\(username)")
-                        .foregroundStyle(neonBlue)
+                    VStack(alignment: .leading, spacing: 7) {
+                        HStack(spacing: 5) {
+                            Text(currentUser["name"] as? String
+                                 ?? currentUser["username"] as? String
+                                 ?? "R2T istifadəçisi")
+                                .font(.system(size: 20, weight: .bold))
+                                .lineLimit(2)
+
+                            if currentUser["verified"] as? Bool == true {
+                                Image(systemName: "checkmark.seal.fill")
+                                    .foregroundStyle(neonBlue)
+                            }
+                        }
+
+                        if let username = currentUser["username"] as? String {
+                            Text("@\(username)")
+                                .font(.system(size: 14, weight: .medium))
+                                .foregroundStyle(neonBlue)
+                        }
+
+                        HStack(spacing: 6) {
+                            if currentUser["is_developer"] as? Bool == true {
+                                profileBadge("DEVELOPER", color: .red)
+                            }
+                            if currentUser["is_fans"] as? Bool == true {
+                                profileBadge("FANS", color: Color(red: 1, green: 0.29, blue: 0.51))
+                            }
+                        }
+
+                        let bio = (currentUser["bio"] as? String ?? "")
+                            .trimmingCharacters(in: .whitespacesAndNewlines)
+                        if !bio.isEmpty {
+                            Text(bio)
+                                .font(.system(size: 14))
+                                .fixedSize(horizontal: false, vertical: true)
+                                .padding(.top, 2)
+                        }
+
+                        if let created = currentUser["created_at"] as? String,
+                           !created.isEmpty {
+                            Label("Hesab yaradılıb · \(profileDate(created))",
+                                  systemImage: "calendar")
+                                .font(.system(size: 12))
+                                .foregroundStyle(.white.opacity(0.55))
+                                .padding(.top, 3)
+                        }
+                    }
+
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 3)
+
+                HStack(spacing: 12) {
+                    profileStat("İzləyici", count: followerTotal)
+                    profileStat("İzlənilən", count: followingTotal)
+                }
+                .padding(.horizontal, 18)
+                .padding(.top, 12)
+
+                Button {
+                    editName = currentUser["name"] as? String ?? ""
+                    editUsername = currentUser["username"] as? String ?? ""
+                    editBio = currentUser["bio"] as? String ?? ""
+                    showEditProfile = true
+                } label: {
+                    Text("Profili redaktə et")
+                        .font(.system(size: 14, weight: .semibold))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .background(panel)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 22)
+                                .stroke(.white.opacity(0.18), lineWidth: 1)
+                        )
+                        .clipShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .padding(.horizontal, 18)
+                .padding(.top, 15)
+
+                if !statusMessage.isEmpty {
+                    Text(statusMessage)
+                        .font(.footnote)
+                        .foregroundStyle(.white.opacity(0.6))
+                        .padding(.horizontal, 18)
+                        .padding(.top, 6)
                 }
 
                 VStack(spacing: 0) {
                     profileInfo("E-poçt", value: currentUser["email"] as? String ?? "—")
                     Divider().overlay(.white.opacity(0.08))
                     profileInfo("İstifadəçi adı", value: currentUser["username"] as? String ?? "—")
-                    Divider().overlay(.white.opacity(0.08))
-                    profileInfo("Hesab", value: "R2T")
                 }
-                .padding(15)
+                .padding(.horizontal, 15)
                 .background(panel)
-                .clipShape(RoundedRectangle(cornerRadius: 18))
+                .clipShape(RoundedRectangle(cornerRadius: 16))
+                .padding(.horizontal, 14)
+                .padding(.top, 18)
 
-                Text("Profil redaktəsi növbəti mərhələdə əlavə ediləcək.")
-                    .font(.footnote)
-                    .foregroundStyle(.white.opacity(0.55))
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Paylaşımlar")
+                        .font(.system(size: 18, weight: .bold))
+                    Text("Paylaşımlarını görmək üçün Ana səhifədəki lentdən istifadə edə bilərsən.")
+                        .font(.system(size: 13))
+                        .foregroundStyle(.white.opacity(0.55))
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(18)
             }
-            .padding(20)
+            .padding(.bottom, 28)
+        }
+        .task {
+            if currentUser.isEmpty {
+                await refreshProfile()
+            }
+            await loadProfileCounts()
+        }
+        .sheet(isPresented: $showEditProfile) {
+            editProfileSheet
+                .preferredColorScheme(.dark)
+        }
+    }
+
+    private var editProfileSheet: some View {
+        NavigationStack {
+            Form {
+                Section("Profil şəkilləri") {
+                    PhotosPicker(selection: $selectedAvatarItem, matching: .images) {
+                        Label("Avatar seç", systemImage: "person.crop.circle")
+                    }
+                    PhotosPicker(selection: $selectedCoverItem, matching: .images) {
+                        Label("Cover seç", systemImage: "photo")
+                    }
+                    Text("Şəkil seçdikdən sonra saxla düyməsinə bas.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
+                Section("Məlumatlar") {
+                    TextField("Ad", text: $editName)
+                        .textInputAutocapitalization(.words)
+                    TextField("İstifadəçi adı", text: $editUsername)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                    TextEditor(text: $editBio)
+                        .frame(minHeight: 90)
+                    Text("\(editBio.count)/300")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
+                if !statusMessage.isEmpty {
+                    Section {
+                        Text(statusMessage)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .background(background)
+            .navigationTitle("Profili redaktə et")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Ləğv et") {
+                        showEditProfile = false
+                    }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(profileSaving ? "Saxlanır…" : "Saxla") {
+                        Task { await saveProfileChanges() }
+                    }
+                    .disabled(profileSaving)
+                }
+            }
+            .onChange(of: selectedAvatarItem) { item in
+                Task { await uploadSelectedImage(item, cover: false) }
+            }
+            .onChange(of: selectedCoverItem) { item in
+                Task { await uploadSelectedImage(item, cover: true) }
+            }
+        }
+    }
+
+    @MainActor
+    private func saveProfileChanges() async {
+        let name = editName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let username = editUsername.trimmingCharacters(in: .whitespacesAndNewlines)
+        let bio = String(editBio.prefix(300))
+
+        guard !name.isEmpty else {
+            statusMessage = "Ad boş ola bilməz."
+            return
+        }
+        guard username.range(of: "^[a-z0-9_]{3,24}$", options: .regularExpression) != nil else {
+            statusMessage = "İstifadəçi adı 3–24 simvol olmalı, yalnız kiçik hərf, rəqəm və _ işlənməlidir."
+            return
+        }
+
+        profileSaving = true
+        defer { profileSaving = false }
+
+        do {
+            let result = try await R2TAPI.updateProfile(name: name, username: username, bio: bio)
+            if let user = result["user"] as? [String: Any] {
+                currentUser = user
+            } else {
+                await refreshProfile()
+            }
+            statusMessage = "Profil uğurla yeniləndi."
+            showEditProfile = false
+        } catch {
+            statusMessage = error.localizedDescription
+        }
+    }
+
+    @MainActor
+    private func uploadSelectedImage(_ item: PhotosPickerItem?, cover: Bool) async {
+        guard let item else { return }
+        do {
+            guard let data = try await item.loadTransferable(type: Data.self),
+                  let image = UIImage(data: data),
+                  let jpeg = image.jpegData(compressionQuality: 0.82) else {
+                statusMessage = "Şəkil oxunmadı. Başqa şəkil seç."
+                return
+            }
+            let result = try await R2TAPI.uploadProfileImage(jpeg, cover: cover)
+            if let user = result["user"] as? [String: Any] {
+                currentUser = user
+            } else {
+                await refreshProfile()
+            }
+            statusMessage = cover ? "Cover yükləndi." : "Avatar yükləndi."
+        } catch {
+            statusMessage = error.localizedDescription
+        }
+    }
+
+    @MainActor
+    private func loadProfileCounts() async {
+        guard let id = currentUser["id"] as? Int else { return }
+        do {
+            async let followers = R2TAPI.followerCount(id)
+            async let following = R2TAPI.followingCount(id)
+            followerTotal = try await followers
+            followingTotal = try await following
+        } catch {
+            // Profilin qalan hissəsi sayğac xətasına görə bloklanmır.
+        }
+    }
+
+
+    private func profileStat(_ title: String, count: Int) -> some View {
+        VStack(spacing: 5) {
+            Text("\(count)")
+                .font(.system(size: 20, weight: .bold))
+                .foregroundStyle(.white)
+            Text(title)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(.white.opacity(0.6))
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 13)
+        .background(panel)
+        .clipShape(RoundedRectangle(cornerRadius: 14))
+    }
+
+    @ViewBuilder
+    private func profileImageURL(_ raw: String?) -> some View {
+        let value = (raw ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let urlString: String? = {
+            guard !value.isEmpty else { return nil }
+            if value.hasPrefix("https://") || value.hasPrefix("http://") {
+                return value
+            }
+            return "https://api.r2t.lat" + (value.hasPrefix("/") ? value : "/" + value)
+        }()
+
+        if let urlString, let url = URL(string: urlString) {
+            AsyncImage(url: url) { image in
+                image.resizable().scaledToFill()
+            } placeholder: {
+                ZStack {
+                    panel
+                    Image(systemName: "person.fill")
+                        .font(.system(size: 34))
+                        .foregroundStyle(neonBlue)
+                }
+            }
+        } else {
+            ZStack {
+                panel
+                Image(systemName: "person.fill")
+                    .font(.system(size: 34))
+                    .foregroundStyle(neonBlue)
+            }
+        }
+    }
+
+    private func profileBadge(_ title: String, color: Color) -> some View {
+        Text(title)
+            .font(.system(size: 9, weight: .heavy))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 4)
+            .background(color)
+            .clipShape(RoundedRectangle(cornerRadius: 5))
+    }
+
+    private func profileDate(_ value: String) -> String {
+        let prefix = String(value.prefix(10))
+        let input = DateFormatter()
+        input.locale = Locale(identifier: "en_US_POSIX")
+        input.dateFormat = "yyyy-MM-dd"
+        guard let date = input.date(from: prefix) else { return prefix }
+        let output = DateFormatter()
+        output.dateFormat = "dd.MM.yyyy"
+        return output.string(from: date)
+    }
+
+    @MainActor
+    private func refreshProfile() async {
+        do {
+            currentUser = try await R2TAPI.currentUser()
+        } catch {
+            statusMessage = error.localizedDescription
         }
     }
 

@@ -224,4 +224,59 @@ enum R2TAPI {
         )
     }
 
+
+    static func updateProfile(name: String, username: String, bio: String) async throws -> [String: Any] {
+        try await request(
+            "PUT",
+            "/api/profile",
+            body: ["name": name, "username": username, "bio": bio],
+            authenticated: true
+        )
+    }
+
+    static func uploadProfileImage(_ data: Data, cover: Bool) async throws -> [String: Any] {
+        let path = cover ? "/api/profile/cover" : "/api/profile/avatar"
+        let boundary = "R2TBoundary-\(UUID().uuidString)"
+        let url = baseURL.appendingPathComponent(String(path.dropFirst()))
+
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.timeoutInterval = 60
+        req.setValue("application/json", forHTTPHeaderField: "Accept")
+        req.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
+
+        guard let token = loadToken(), !token.isEmpty else {
+            throw APIError.server("Sessiya bitib. Yenidən daxil ol.")
+        }
+        req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+
+        var body = Data()
+        body.append(Data("--\(boundary)\r\n".utf8))
+        body.append(Data("Content-Disposition: form-data; name=\"image\"; filename=\"\(cover ? "cover" : "avatar").jpg\"\r\n".utf8))
+        body.append(Data("Content-Type: image/jpeg\r\n\r\n".utf8))
+        body.append(data)
+        body.append(Data("\r\n--\(boundary)--\r\n".utf8))
+        req.httpBody = body
+
+        let (responseData, response) = try await URLSession.shared.data(for: req)
+        guard let http = response as? HTTPURLResponse else {
+            throw APIError.invalidResponse
+        }
+        let json = (try? JSONSerialization.jsonObject(with: responseData)) as? [String: Any] ?? [:]
+        guard (200..<400).contains(http.statusCode) else {
+            throw APIError.server(json["error"] as? String ?? "Şəkil yüklənmədi (HTTP \(http.statusCode))")
+        }
+        return json
+    }
+
+    static func followerCount(_ id: Int) async throws -> Int {
+        let result = try await request("GET", "/api/followers/\(id)", authenticated: true)
+        return result["count"] as? Int ?? 0
+    }
+
+    static func followingCount(_ id: Int) async throws -> Int {
+        let result = try await request("GET", "/api/following-list/\(id)", authenticated: true)
+        return (result["users"] as? [[String: Any]] ?? []).count
+    }
+
 }
