@@ -174,4 +174,54 @@ enum R2TAPI {
             authenticated: true
         )
     }
+
+
+    // R2T-nin mövcud post lentini istifadə edir.
+    static func posts() async throws -> [[String: Any]] {
+        let result = try await request(
+            "GET", "/api/posts", authenticated: true
+        )
+        return result["posts"] as? [[String: Any]] ?? []
+    }
+
+    static func createPost(_ content: String) async throws {
+        _ = try await request(
+            "POST", "/api/posts",
+            body: ["content": content],
+            authenticated: true
+        )
+    }
+
+    static func togglePostLike(_ id: Int) async throws -> [String: Any] {
+        try await request(
+            "POST", "/api/posts/\(id)/like",
+            body: [:],
+            authenticated: true
+        )
+    }
+
+    static func togglePostRepost(_ id: Int) async throws -> [String: Any] {
+        try await request(
+            "POST", "/api/posts/\(id)/repost",
+            body: [:],
+            authenticated: true
+        )
+    }
+
+    static func postComments(_ id: Int) async throws -> [[String: Any]] {
+        let result = try await request(
+            "GET", "/api/posts/\(id)/comments",
+            authenticated: true
+        )
+        return result["comments"] as? [[String: Any]] ?? []
+    }
+
+    static func addPostComment(_ id: Int, content: String) async throws {
+        _ = try await request(
+            "POST", "/api/posts/\(id)/comments",
+            body: ["content": content],
+            authenticated: true
+        )
+    }
+
 }

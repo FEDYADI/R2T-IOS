@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct ContentView: View {
     @State private var email = ""
@@ -11,6 +12,12 @@ struct ContentView: View {
 
     @State private var selectedTab = 0
     @State private var messages: [[String: Any]] = []
+    @State private var posts: [[String: Any]] = []
+    @State private var postText = ""
+    @State private var postBusy = false
+    @State private var commentPost: [String: Any]? = nil
+    @State private var comments: [[String: Any]] = []
+    @State private var commentText = ""
     @State private var messageText = ""
     @State private var chatLoading = false
     @State private var sending = false
@@ -142,7 +149,7 @@ struct ContentView: View {
     private var appView: some View {
         VStack(spacing: 0) {
             if selectedTab == 0 {
-                publicChatView
+                postFeedView
             } else if selectedTab == 1 {
                 messagesPlaceholder
             } else {
@@ -164,6 +171,342 @@ struct ContentView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var postFeedView: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 10) {
+                Image("R2TLogo")
+                    .resizable().scaledToFit()
+                    .frame(width: 40, height: 40)
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("R2T")
+                        .font(.system(size: 24, weight: .bold))
+                        .foregroundStyle(neonBlue)
+                    Text("Sosial dünya səninlə")
+                        .font(.caption)
+                        .foregroundStyle(.white.opacity(0.6))
+                }
+                Spacer()
+                Button {
+                    Task { await loadPosts() }
+                } label: {
+                    Image(systemName: "arrow.clockwise")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundStyle(neonBlue)
+                        .padding(11)
+                        .background(panel)
+                        .clipShape(Circle())
+                }
+                Button {
+                    selectedTab = 2
+                } label: {
+                    Image(systemName: "person.crop.circle")
+                        .font(.system(size: 27))
+                        .foregroundStyle(neonBlue)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 11)
+
+            Rectangle().fill(.white.opacity(0.09)).frame(height: 1)
+
+            HStack(spacing: 10) {
+                ZStack {
+                    Circle().fill(neonBlue.opacity(0.18)).frame(width: 39, height: 39)
+                    Image(systemName: "person.fill").foregroundStyle(neonBlue)
+                }
+                TextField("Nə düşünürsən?", text: $postText, axis: .vertical)
+                    .lineLimit(1...4)
+                    .padding(12)
+                    .background(panel)
+                    .clipShape(RoundedRectangle(cornerRadius: 15))
+                Button {
+                    Task { await publishPost() }
+                } label: {
+                    if postBusy {
+                        ProgressView().tint(.white)
+                    } else {
+                        Image(systemName: "paperplane.fill")
+                    }
+                }
+                .frame(width: 42, height: 42)
+                .background(neonBlue)
+                .foregroundStyle(.white)
+                .clipShape(Circle())
+                .disabled(postBusy || postText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+            .padding(12)
+
+            if !chatError.isEmpty {
+                Text(chatError)
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+                    .padding(.horizontal, 12)
+            }
+
+            if posts.isEmpty {
+                Spacer()
+                if chatLoading {
+                    ProgressView("Paylaşımlar yüklənir…").tint(neonBlue)
+                } else {
+                    Image(systemName: "text.bubble")
+                        .font(.system(size: 40))
+                        .foregroundStyle(neonBlue)
+                    Text("Hələ paylaşım yoxdur")
+                        .font(.headline)
+                        .padding(.top, 8)
+                    Text("İlk postu sən paylaş!")
+                        .font(.subheadline)
+                        .foregroundStyle(.white.opacity(0.6))
+                }
+                Spacer()
+            } else {
+                ScrollView {
+                    LazyVStack(spacing: 1) {
+                        ForEach(Array(posts.enumerated()), id: \.offset) { index, post in
+                            postCard(post, index: index)
+                            Rectangle()
+                                .fill(.white.opacity(0.08))
+                                .frame(height: 1)
+                        }
+                    }
+                }
+                .refreshable { await loadPosts() }
+            }
+        }
+        .task {
+            if posts.isEmpty { await loadPosts() }
+        }
+        .sheet(item: Binding(
+            get: { commentPost.flatMap { PostSheetItem(post: $0) } },
+            set: { commentPost = $0?.post }
+        )) { item in
+            commentsSheet(post: item.post)
+                .preferredColorScheme(.dark)
+        }
+    }
+
+    private struct PostSheetItem: Identifiable {
+        let post: [String: Any]
+        var id: Int { post["id"] as? Int ?? 0 }
+    }
+
+    private func postCard(_ post: [String: Any], index: Int) -> some View {
+        let name = post["name"] as? String ?? post["username"] as? String ?? "R2T istifadəçisi"
+        let username = post["username"] as? String ?? "user"
+        let content = post["content"] as? String ?? ""
+        let verified = post["verified"] as? Bool ?? false
+        let liked = post["liked"] as? Bool ?? false
+        let reposted = post["reposted"] as? Bool ?? false
+        let id = post["id"] as? Int ?? 0
+
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 10) {
+                ZStack {
+                    Circle().fill(neonBlue.opacity(0.18)).frame(width: 43, height: 43)
+                    Text(String(name.prefix(1)).uppercased())
+                        .font(.headline)
+                        .foregroundStyle(neonBlue)
+                }
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 4) {
+                        Text(name).font(.system(size: 14, weight: .bold))
+                        if verified {
+                            Image(systemName: "checkmark.seal.fill")
+                                .foregroundStyle(neonBlue)
+                                .font(.system(size: 12))
+                        }
+                    }
+                    Text("@\(username)")
+                        .font(.caption)
+                        .foregroundStyle(.white.opacity(0.5))
+                }
+                Spacer()
+                Menu {
+                    ShareLink(item: "https://share.r2t.lat/p/\(id)") {
+                        Label("Paylaş", systemImage: "square.and.arrow.up")
+                    }
+                    Button {
+                        UIPasteboard.general.string = "https://share.r2t.lat/p/\(id)"
+                    } label: {
+                        Label("Linki kopyala", systemImage: "link")
+                    }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .foregroundStyle(.white.opacity(0.7))
+                        .padding(8)
+                }
+            }
+
+            Text(content)
+                .font(.system(size: 16))
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            HStack(spacing: 0) {
+                Button {
+                    Task { await toggleLike(id: id, index: index) }
+                } label: {
+                    Label("\(post["likes"] as? Int ?? 0)", systemImage: liked ? "heart.fill" : "heart")
+                        .foregroundStyle(liked ? .red : .white.opacity(0.8))
+                        .frame(maxWidth: .infinity, minHeight: 40)
+                }
+                Button {
+                    commentPost = post
+                    Task { await loadComments(id: id) }
+                } label: {
+                    Label("\(post["comments"] as? Int ?? 0)", systemImage: "bubble.right")
+                        .foregroundStyle(.white.opacity(0.8))
+                        .frame(maxWidth: .infinity, minHeight: 40)
+                }
+                Button {
+                    Task { await toggleRepost(id: id, index: index) }
+                } label: {
+                    Label("\(post["reposts"] as? Int ?? 0)", systemImage: "arrow.2.squarepath")
+                        .foregroundStyle(reposted ? neonBlue : .white.opacity(0.8))
+                        .frame(maxWidth: .infinity, minHeight: 40)
+                }
+            }
+            .font(.system(size: 13, weight: .medium))
+            .buttonStyle(.plain)
+            .background(panel.opacity(0.8))
+            .clipShape(RoundedRectangle(cornerRadius: 13))
+        }
+        .padding(15)
+        .background(background)
+    }
+
+    private func commentsSheet(post: [String: Any]) -> some View {
+        VStack(spacing: 12) {
+            Text("Şərhlər")
+                .font(.title2.bold())
+                .padding(.top, 18)
+
+            if comments.isEmpty {
+                Text("Hələ şərh yoxdur")
+                    .foregroundStyle(.white.opacity(0.55))
+            }
+
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 12) {
+                    ForEach(Array(comments.enumerated()), id: \.offset) { _, comment in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(comment["name"] as? String ?? comment["username"] as? String ?? "İstifadəçi")
+                                .font(.caption.bold())
+                                .foregroundStyle(neonBlue)
+                            Text(comment["content"] as? String ?? "")
+                                .font(.body)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(12)
+                        .background(panel)
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                    }
+                }
+                .padding(.horizontal, 15)
+            }
+
+            HStack {
+                TextField("Şərh yaz…", text: $commentText, axis: .vertical)
+                    .lineLimit(1...3)
+                    .padding(12)
+                    .background(panel)
+                    .clipShape(RoundedRectangle(cornerRadius: 14))
+                Button {
+                    Task { await submitComment(id: post["id"] as? Int ?? 0) }
+                } label: {
+                    Image(systemName: "paperplane.fill")
+                        .foregroundStyle(.white)
+                        .padding(13)
+                        .background(neonBlue)
+                        .clipShape(Circle())
+                }
+            }
+            .padding(15)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(background.ignoresSafeArea())
+    }
+
+    @MainActor
+    private func loadPosts() async {
+        guard !chatLoading else { return }
+        chatLoading = true
+        defer { chatLoading = false }
+        do {
+            posts = try await R2TAPI.posts()
+            chatError = ""
+        } catch {
+            chatError = error.localizedDescription
+        }
+    }
+
+    @MainActor
+    private func publishPost() async {
+        let value = postText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !value.isEmpty else { return }
+        guard value.count <= 2000 else {
+            chatError = "Post maksimum 2000 simvol ola bilər."
+            return
+        }
+        postBusy = true
+        defer { postBusy = false }
+        do {
+            try await R2TAPI.createPost(value)
+            postText = ""
+            await loadPosts()
+        } catch {
+            chatError = error.localizedDescription
+        }
+    }
+
+    @MainActor
+    private func toggleLike(id: Int, index: Int) async {
+        do {
+            let result = try await R2TAPI.togglePostLike(id)
+            guard posts.indices.contains(index) else { return }
+            posts[index]["liked"] = result["liked"] as? Bool ?? false
+            posts[index]["likes"] = result["likes"] as? Int ?? 0
+        } catch {
+            chatError = error.localizedDescription
+        }
+    }
+
+    @MainActor
+    private func toggleRepost(id: Int, index: Int) async {
+        do {
+            let result = try await R2TAPI.togglePostRepost(id)
+            guard posts.indices.contains(index) else { return }
+            posts[index]["reposted"] = result["reposted"] as? Bool ?? false
+            posts[index]["reposts"] = result["reposts"] as? Int ?? 0
+        } catch {
+            chatError = error.localizedDescription
+        }
+    }
+
+    @MainActor
+    private func loadComments(id: Int) async {
+        do {
+            comments = try await R2TAPI.postComments(id)
+        } catch {
+            chatError = error.localizedDescription
+        }
+    }
+
+    @MainActor
+    private func submitComment(id: Int) async {
+        let value = commentText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !value.isEmpty else { return }
+        do {
+            try await R2TAPI.addPostComment(id, content: value)
+            commentText = ""
+            await loadComments(id: id)
+            await loadPosts()
+        } catch {
+            chatError = error.localizedDescription
+        }
     }
 
     private var publicChatView: some View {
