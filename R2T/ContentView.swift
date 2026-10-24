@@ -15,6 +15,11 @@ struct ContentView: View {
     @State private var showSideMenu = false
     @State private var messages: [[String: Any]] = []
     @State private var posts: [[String: Any]] = []
+    @State private var myProfilePosts: [[String: Any]] = []
+    @State private var myProfileReposts: [[String: Any]] = []
+    @State private var myProfilePostsLoading = false
+    @State private var myProfilePostsError = ""
+    @State private var myProfileSection = 0
     @State private var postText = ""
     @State private var postBusy = false
     @State private var commentPost: [String: Any]? = nil
@@ -25,6 +30,13 @@ struct ContentView: View {
     @State private var sending = false
     @State private var chatError = ""
 
+    @State private var showSettings = false
+    @State private var settingsDarkMode = true
+    @State private var settingsSounds = true
+    @State private var settingsPrivacyEnabled = true
+    @State private var settingsPrivacyLoading = false
+    @State private var settingsPrivacySaving = false
+    @State private var settingsPrivacyError = ""
     @State private var showEditProfile = false
     @State private var editName = ""
     @State private var editUsername = ""
@@ -63,6 +75,9 @@ struct ContentView: View {
         .sheet(isPresented: $showOtherProfile) {
             otherProfileView
                 .preferredColorScheme(.dark)
+        }
+        .sheet(isPresented: $showSettings) {
+            settingsView
         }
         .task {
             if R2TAPI.loadToken() != nil {
@@ -893,13 +908,27 @@ struct ContentView: View {
                     Text("Profil")
                         .font(.system(size: 27, weight: .bold))
                     Spacer()
-                    Button(action: logout) {
-                        Image(systemName: "rectangle.portrait.and.arrow.right")
-                            .font(.system(size: 18, weight: .semibold))
-                            .foregroundStyle(.red)
-                            .padding(11)
-                            .background(panel)
-                            .clipShape(Circle())
+                    HStack(spacing: 10) {
+                        Button {
+                            showSettings = true
+                        } label: {
+                            Image(systemName: "gearshape.fill")
+                                .font(.system(size: 18, weight: .semibold))
+                                .foregroundStyle(neonBlue)
+                                .padding(11)
+                                .background(panel)
+                                .clipShape(Circle())
+                        }
+                        .buttonStyle(.plain)
+
+                        Button(action: logout) {
+                            Image(systemName: "rectangle.portrait.and.arrow.right")
+                                .font(.system(size: 18, weight: .semibold))
+                                .foregroundStyle(.red)
+                                .padding(11)
+                                .background(panel)
+                                .clipShape(Circle())
+                        }
                     }
                 }
                 .padding(.horizontal, 16)
@@ -1038,15 +1067,64 @@ struct ContentView: View {
                 .padding(.horizontal, 14)
                 .padding(.top, 18)
 
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("Paylaşımlar")
-                        .font(.system(size: 18, weight: .bold))
-                    Text("Paylaşımlarını görmək üçün Ana səhifədəki lentdən istifadə edə bilərsən.")
-                        .font(.system(size: 13))
-                        .foregroundStyle(.white.opacity(0.55))
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack {
+                        Text("Profil paylaşımları")
+                            .font(.system(size: 19, weight: .bold))
+                        Spacer()
+                        Button {
+                            Task { await loadMyProfilePosts() }
+                        } label: {
+                            Image(systemName: "arrow.clockwise")
+                                .foregroundStyle(neonBlue)
+                                .padding(9)
+                                .background(panel)
+                                .clipShape(Circle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+
+                    HStack(spacing: 10) {
+                        profilePostTab("Paylaşımlar", index: 0)
+                        profilePostTab("Təkrar paylaşımlar", index: 1)
+                    }
+
+                    if myProfilePostsLoading {
+                        ProgressView("Paylaşımlar yüklənir…")
+                            .tint(neonBlue)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 20)
+                    } else if !myProfilePostsError.isEmpty {
+                        Text(myProfilePostsError)
+                            .font(.footnote)
+                            .foregroundStyle(.red)
+                        Button("Yenidən yoxla") {
+                            Task { await loadMyProfilePosts() }
+                        }
+                        .foregroundStyle(neonBlue)
+                    } else {
+                        let items = myProfileSection == 0 ? myProfilePosts : myProfileReposts
+                        if items.isEmpty {
+                            Text(myProfileSection == 0
+                                 ? "Hələ paylaşım yoxdur."
+                                 : "Hələ təkrar paylaşım yoxdur.")
+                                .font(.system(size: 13))
+                                .foregroundStyle(.white.opacity(0.55))
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.vertical, 14)
+                        } else {
+                            LazyVStack(spacing: 0) {
+                                ForEach(Array(items.enumerated()), id: \.offset) { _, post in
+                                    profilePostCard(post)
+                                    Divider().overlay(.white.opacity(0.08))
+                                }
+                            }
+                            .clipShape(RoundedRectangle(cornerRadius: 14))
+                        }
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(18)
+                .padding(16)
             }
             .padding(.bottom, 28)
         }
@@ -1055,10 +1133,328 @@ struct ContentView: View {
                 await refreshProfile()
             }
             await loadProfileCounts()
+            await loadMyProfilePosts()
         }
         .sheet(isPresented: $showEditProfile) {
             editProfileSheet
                 .preferredColorScheme(.dark)
+        }
+    }
+
+    private var settingsView: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    settingsSectionTitle("Hesab", icon: "person.crop.circle.fill")
+
+                    VStack(alignment: .leading, spacing: 12) {
+                        settingsInfoRow(
+                            "İstifadəçi adı",
+                            value: "@\((currentUser["username"] as? String) ?? "user")",
+                            icon: "at"
+                        )
+                        Divider().overlay(.white.opacity(0.08))
+                        settingsInfoRow(
+                            "E-poçt",
+                            value: (currentUser["email"] as? String) ?? "Göstərilmir",
+                            icon: "envelope"
+                        )
+
+                        Button {
+                            showSettings = false
+                            showEditProfile = true
+                        } label: {
+                            Label("Profili redaktə et", systemImage: "pencil")
+                                .font(.system(size: 14, weight: .semibold))
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 12)
+                                .background(neonBlue.opacity(0.18))
+                                .clipShape(RoundedRectangle(cornerRadius: 12))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .padding(15)
+                    .background(panel)
+                    .clipShape(RoundedRectangle(cornerRadius: 18))
+
+                    settingsSectionTitle("Tətbiq", icon: "slider.horizontal.3")
+
+                    VStack(spacing: 0) {
+                        Toggle(isOn: $settingsSounds) {
+                            Label("Düymə səsləri", systemImage: "speaker.wave.2")
+                                .font(.system(size: 15, weight: .medium))
+                        }
+                        .tint(neonBlue)
+                        .padding(15)
+                        .onChange(of: settingsSounds) { _, value in
+                            UserDefaults.standard.set(value, forKey: "r2t_ui_sounds")
+                        }
+
+                        Divider().overlay(.white.opacity(0.08))
+
+                        settingsInfoRow(
+                            "Görünüş",
+                            value: "Tünd rejim",
+                            icon: "moon.stars"
+                        )
+
+                        Divider().overlay(.white.opacity(0.08))
+
+                        settingsInfoRow(
+                            "Tətbiq dili",
+                            value: "Azərbaycan dili",
+                            icon: "globe"
+                        )
+                    }
+                    .padding(.horizontal, 14)
+                    .background(panel)
+                    .clipShape(RoundedRectangle(cornerRadius: 18))
+
+                    settingsSectionTitle("Məxfilik", icon: "lock.shield.fill")
+
+                    VStack(alignment: .leading, spacing: 10) {
+                        Toggle(isOn: Binding(
+                            get: { settingsPrivacyEnabled },
+                            set: { value in
+                                Task { await updateSettingsPrivacy(value) }
+                            }
+                        )) {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Mesaj məxfiliyi")
+                                    .font(.system(size: 15, weight: .semibold))
+                                Text("Mesaj məxfiliyi server hesabına tətbiq olunur.")
+                                    .font(.system(size: 12))
+                                    .foregroundStyle(.white.opacity(0.6))
+                            }
+                        }
+                        .tint(neonBlue)
+                        .disabled(settingsPrivacyLoading || settingsPrivacySaving)
+                        .padding(15)
+
+                        if settingsPrivacyLoading || settingsPrivacySaving {
+                            ProgressView()
+                                .tint(neonBlue)
+                                .padding(.horizontal, 15)
+                        }
+
+                        if !settingsPrivacyError.isEmpty {
+                            Text(settingsPrivacyError)
+                                .font(.system(size: 12))
+                                .foregroundStyle(.red)
+                                .padding(.horizontal, 15)
+                                .padding(.bottom, 12)
+                        }
+
+                        Button {
+                            Task { await loadSettingsPrivacy() }
+                        } label: {
+                            Label("Məxfilik ayarını yenilə", systemImage: "arrow.clockwise")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(neonBlue)
+                                .padding(.horizontal, 15)
+                                .padding(.bottom, 15)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .background(panel)
+                    .clipShape(RoundedRectangle(cornerRadius: 18))
+
+                    Button(role: .destructive) {
+                        showSettings = false
+                        logout()
+                    } label: {
+                        Label("Hesabdan çıxış et", systemImage: "rectangle.portrait.and.arrow.right")
+                            .font(.system(size: 15, weight: .semibold))
+                            .frame(maxWidth: .infinity)
+                            .padding(15)
+                            .background(Color.red.opacity(0.12))
+                            .clipShape(RoundedRectangle(cornerRadius: 14))
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(16)
+            }
+            .background(background.ignoresSafeArea())
+            .navigationTitle("Ayarlar")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Bağla") { showSettings = false }
+                        .foregroundStyle(neonBlue)
+                }
+            }
+            .task {
+                settingsSounds = UserDefaults.standard.object(forKey: "r2t_ui_sounds") as? Bool ?? true
+                await loadSettingsPrivacy()
+            }
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    private func settingsSectionTitle(_ title: String, icon: String) -> some View {
+        Label(title, systemImage: icon)
+            .font(.system(size: 17, weight: .bold))
+            .foregroundStyle(neonBlue)
+            .padding(.top, 4)
+    }
+
+    private func settingsInfoRow(_ title: String, value: String, icon: String) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.system(size: 16))
+                .foregroundStyle(neonBlue)
+                .frame(width: 24)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.system(size: 13)).foregroundStyle(.white.opacity(0.6))
+                Text(value).font(.system(size: 14, weight: .medium)).textSelection(.enabled)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 5)
+    }
+
+    @MainActor
+    private func loadSettingsPrivacy() async {
+        settingsPrivacyLoading = true
+        settingsPrivacyError = ""
+        defer { settingsPrivacyLoading = false }
+        do {
+            settingsPrivacyEnabled = try await R2TAPI.messagePrivacy()
+        } catch {
+            settingsPrivacyError = error.localizedDescription
+        }
+    }
+
+    @MainActor
+    private func updateSettingsPrivacy(_ enabled: Bool) async {
+        let previous = settingsPrivacyEnabled
+        settingsPrivacyEnabled = enabled
+        settingsPrivacySaving = true
+        settingsPrivacyError = ""
+        defer { settingsPrivacySaving = false }
+        do {
+            settingsPrivacyEnabled = try await R2TAPI.setMessagePrivacy(enabled)
+        } catch {
+            settingsPrivacyEnabled = previous
+            settingsPrivacyError = error.localizedDescription
+        }
+    }
+
+    private func profilePostCard(_ post: [String: Any]) -> some View {
+        let name = post["name"] as? String ?? post["username"] as? String ?? "R2T istifadəçisi"
+        let username = post["username"] as? String ?? "user"
+        let content = post["content"] as? String ?? ""
+        let verified = post["verified"] as? Bool ?? false
+        let id = post["id"] as? Int ?? 0
+
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 9) {
+                Circle()
+                    .fill(neonBlue.opacity(0.18))
+                    .frame(width: 38, height: 38)
+                    .overlay {
+                        if let avatar = post["avatar"] as? String, !avatar.isEmpty {
+                            profileImageURL(avatar)
+                                .frame(width: 38, height: 38)
+                                .clipShape(Circle())
+                        } else {
+                            Text(String(name.prefix(1)).uppercased())
+                                .foregroundStyle(neonBlue)
+                        }
+                    }
+
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 4) {
+                        Text(name).font(.system(size: 14, weight: .bold))
+                        if verified {
+                            Image(systemName: "checkmark.seal.fill")
+                                .foregroundStyle(neonBlue)
+                        }
+                    }
+                    Text("@\(username)")
+                        .font(.caption)
+                        .foregroundStyle(.white.opacity(0.55))
+                }
+                Spacer()
+                Menu {
+                    ShareLink(item: "https://share.r2t.lat/p/\(id)") {
+                        Label("Paylaş", systemImage: "square.and.arrow.up")
+                    }
+                    Button {
+                        UIPasteboard.general.string = "https://share.r2t.lat/p/\(id)"
+                    } label: {
+                        Label("Linki kopyala", systemImage: "link")
+                    }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .foregroundStyle(.white.opacity(0.7))
+                        .padding(8)
+                }
+            }
+
+            Text(content)
+                .font(.system(size: 15))
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            HStack(spacing: 0) {
+                Label("\(post["likes"] as? Int ?? 0)", systemImage: post["liked"] as? Bool == true ? "heart.fill" : "heart")
+                    .foregroundStyle(post["liked"] as? Bool == true ? .red : .white.opacity(0.8))
+                Spacer()
+                Label("\(post["comments"] as? Int ?? 0)", systemImage: "bubble.right")
+                    .foregroundStyle(.white.opacity(0.8))
+                Spacer()
+                Label("\(post["reposts"] as? Int ?? 0)", systemImage: "arrow.2.squarepath")
+                    .foregroundStyle(post["reposted"] as? Bool == true ? neonBlue : .white.opacity(0.8))
+            }
+            .font(.system(size: 13, weight: .medium))
+            .padding(.top, 5)
+        }
+        .padding(15)
+        .background(background)
+    }
+
+    private func profilePostTab(_ title: String, index: Int) -> some View {
+        Button {
+            myProfileSection = index
+        } label: {
+            Text(title)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(myProfileSection == index ? .white : .white.opacity(0.6))
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 11)
+                .background(myProfileSection == index ? neonBlue.opacity(0.25) : panel)
+                .clipShape(Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+
+
+
+
+
+
+    @MainActor
+    private func loadMyProfilePosts() async {
+        let id = (currentUser["id"] as? Int)
+            ?? (currentUser["id"] as? NSNumber)?.intValue
+            ?? 0
+        guard id > 0 else {
+            myProfilePostsError = "Profil ID-si tapılmadı."
+            return
+        }
+
+        myProfilePostsLoading = true
+        myProfilePostsError = ""
+        defer { myProfilePostsLoading = false }
+
+        do {
+            let result = try await R2TAPI.userProfilePosts(id)
+            myProfilePosts = result.posts
+            myProfileReposts = result.reposts
+        } catch {
+            myProfilePostsError = error.localizedDescription
         }
     }
 

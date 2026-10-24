@@ -269,6 +269,25 @@ enum R2TAPI {
         return json
     }
 
+    static func messagePrivacy() async throws -> Bool {
+        let result = try await request(
+            "GET",
+            "/api/privacy/messages",
+            authenticated: true
+        )
+        return result["enabled"] as? Bool ?? true
+    }
+
+    static func setMessagePrivacy(_ enabled: Bool) async throws -> Bool {
+        let result = try await request(
+            "PUT",
+            "/api/privacy/messages",
+            body: ["enabled": enabled],
+            authenticated: true
+        )
+        return result["enabled"] as? Bool ?? enabled
+    }
+
     static func followerCount(_ id: Int) async throws -> Int {
         let result = try await request("GET", "/api/followers/\(id)", authenticated: true)
         return result["count"] as? Int ?? 0
