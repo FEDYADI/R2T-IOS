@@ -371,7 +371,7 @@ struct ContentView: View {
                                 }
                             }
 
-                            Text("@\\(username)")
+                            Text("@\(username)")
                                 .font(.caption)
                                 .foregroundStyle(.white.opacity(0.5))
                         }
