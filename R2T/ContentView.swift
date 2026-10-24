@@ -1206,8 +1206,10 @@ struct ContentView: View {
             .navigationTitle("Ayarlar")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Bağla") { showSettings = false }
+                ToolbarItem(placement: ToolbarItemPlacement.topBarTrailing) {
+                    Button(action: { showSettings = false }) {
+                        Text("Bağla")
+                    }
                 }
             }
             .task {
