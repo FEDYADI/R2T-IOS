@@ -45,17 +45,17 @@ jobs:
 
       - name: Build iPhone app
         run: |
+          set -o pipefail
           xcodebuild \
             -project R2T.xcodeproj \
             -scheme R2T \
             -sdk iphoneos \
             -configuration Release \
             -derivedDataPath build \
-            ASSETCATALOG_COMPILER_WARNINGS=YES \
             CODE_SIGNING_ALLOWED=NO \
             SWIFT_OPTIMIZATION_LEVEL=-Onone \
-            SWIFT_VERSION=5.0 \
-            build
+            build 2>&1 | tee build.log
+          echo "Build log saxlanıldı."
 
       - name: Package unsigned IPA
         run: |
