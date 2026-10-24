@@ -343,21 +343,35 @@ struct ContentView: View {
                 } label: {
                     HStack(spacing: 10) {
                         ZStack {
-                            Circle().fill(neonBlue.opacity(0.18)).frame(width: 43, height: 43)
-                            Text(String(name.prefix(1)).uppercased())
-                                .font(.headline)
-                                .foregroundStyle(neonBlue)
+                            Circle()
+                                .fill(neonBlue.opacity(0.18))
+                                .frame(width: 43, height: 43)
+
+                            if let avatar = post["avatar"] as? String,
+                               !avatar.isEmpty {
+                                profileImageURL(avatar)
+                                    .frame(width: 43, height: 43)
+                                    .clipShape(Circle())
+                            } else {
+                                Text(String(name.prefix(1)).uppercased())
+                                    .font(.headline)
+                                    .foregroundStyle(neonBlue)
+                            }
                         }
+
                         VStack(alignment: .leading, spacing: 3) {
                             HStack(spacing: 4) {
-                                Text(name).font(.system(size: 14, weight: .bold))
+                                Text(name)
+                                    .font(.system(size: 14, weight: .bold))
+
                                 if verified {
                                     Image(systemName: "checkmark.seal.fill")
                                         .foregroundStyle(neonBlue)
                                         .font(.system(size: 12))
                                 }
                             }
-                            Text("@\(username)")
+
+                            Text("@\\(username)")
                                 .font(.caption)
                                 .foregroundStyle(.white.opacity(0.5))
                         }
