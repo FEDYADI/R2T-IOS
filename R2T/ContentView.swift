@@ -111,9 +111,10 @@ struct ContentView: View {
         .sheet(isPresented: $showSettings) {
             settingsView
         }
-        .sheet(isPresented: $showGroupChat) {
+        .fullScreenCover(isPresented: $showGroupChat) {
             groupChatView
                 .preferredColorScheme(.dark)
+                .ignoresSafeArea(.container, edges: .all)
         }
         .sheet(isPresented: $showRegisterSheet) {
             registrationView
@@ -1175,23 +1176,29 @@ struct ContentView: View {
             return
         }
 
-        groupChatLoading = true
-        groupChatError = ""
+        // Çatı dərhal göstər, məlumatları arxa planda yüklə.
         activeGroup = group
         activeGroupMessages = []
         activeGroupMembers = []
+        groupChatError = ""
+        groupChatLoading = true
+        showGroupChat = true
+
+        defer { groupChatLoading = false }
 
         do {
-            let info = try await R2TAPI.groupInfo(id)
+            async let infoRequest = R2TAPI.groupInfo(id)
+            async let messagesRequest = R2TAPI.groupMessages(id)
+
+            let info = try await infoRequest
+            let messages = try await messagesRequest
+
             activeGroup = info["group"] as? [String: Any] ?? group
             activeGroupMembers = info["members"] as? [[String: Any]] ?? []
-            activeGroupMessages = try await R2TAPI.groupMessages(id)
-            showGroupChat = true
+            activeGroupMessages = messages
         } catch {
             groupChatError = error.localizedDescription
         }
-
-        groupChatLoading = false
     }
 
     @MainActor
