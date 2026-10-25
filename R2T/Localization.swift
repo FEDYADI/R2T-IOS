@@ -60,21 +60,21 @@ final class R2TLocalization: ObservableObject {
         "username": ["az": "İstifadəçi adı", "en": "Username", "ru": "Имя пользователя", "tr": "Kullanıcı adı"],
         "full_name": ["az": "Ad və soyad", "en": "Full name", "ru": "Имя и фамилия", "tr": "Ad ve soyad"],
         "registration_personal": ["az": "Şəxsi məlumatlar", "en": "Personal information", "ru": "Личная информация", "tr": "Kişisel bilgiler"],
-        "language_picker": {"az": "Dil", "en": "Language", "ru": "Язык", "tr": "Dil"},
+        "language_picker": ["az": "Dil", "en": "Language", "ru": "Язык", "tr": "Dil"],
 
-        "refresh_privacy": {"az": "Məxfilik ayarını yenilə", "en": "Refresh privacy settings", "ru": "Обновить настройки конфиденциальности", "tr": "Gizlilik ayarlarını yenile"},
+        "refresh_privacy": ["az": "Məxfilik ayarını yenilə", "en": "Refresh privacy settings", "ru": "Обновить настройки конфиденциальности", "tr": "Gizlilik ayarlarını yenile"],
 
-        "dark_mode": {"az": "Tünd rejim", "en": "Dark mode", "ru": "Тёмный режим", "tr": "Koyu mod"},
+        "dark_mode": ["az": "Tünd rejim", "en": "Dark mode", "ru": "Тёмный режим", "tr": "Koyu mod"],
 
-        "appearance": {"az": "Görünüş", "en": "Appearance", "ru": "Внешний вид", "tr": "Görünüm"},
+        "appearance": ["az": "Görünüş", "en": "Appearance", "ru": "Внешний вид", "tr": "Görünüm"],
 
-        "button_sounds": {"az": "Düymə səsləri", "en": "Button sounds", "ru": "Звуки кнопок", "tr": "Düğme sesleri"},
+        "button_sounds": ["az": "Düymə səsləri", "en": "Button sounds", "ru": "Звуки кнопок", "tr": "Düğme sesleri"],
 
-        "app_section": {"az": "Tətbiq", "en": "App", "ru": "Приложение", "tr": "Uygulama"},
+        "app_section": ["az": "Tətbiq", "en": "App", "ru": "Приложение", "tr": "Uygulama"],
 
-        "not_shown": {"az": "Göstərilmir", "en": "Not shown", "ru": "Не указано", "tr": "Gösterilmiyor"},
+        "not_shown": ["az": "Göstərilmir", "en": "Not shown", "ru": "Не указано", "tr": "Gösterilmiyor"],
 
-        "account_email_label": {"az": "E-poçt", "en": "Email", "ru": "Эл. почта", "tr": "E-posta"},
+        "account_email_label": ["az": "E-poçt", "en": "Email", "ru": "Эл. почта", "tr": "E-posta"],
 
         "google_continue": ["az": "Google ilə davam et", "en": "Continue with Google", "ru": "Продолжить с Google", "tr": "Google ile devam et"],
 
