@@ -1388,7 +1388,6 @@ struct ContentView: View {
                             }
                         }
                         .padding()
-                    }
                     .onChange(of: activeGroupMessages.count) { count in
                         if count > 0 {
                             withAnimation {
