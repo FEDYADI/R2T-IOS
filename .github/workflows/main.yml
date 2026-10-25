@@ -23,6 +23,11 @@ jobs:
           name: R2T
           options:
             bundleIdPrefix: lat.r2t
+            knownRegions:
+              - en
+              - az
+              - ru
+              - tr
             deploymentTarget:
               iOS: "16.0"
           packages:
@@ -43,6 +48,11 @@ jobs:
                 properties:
                   GIDClientID: "604284205800-k5bh53v3bi25oa188rdept7gnoteacs4.apps.googleusercontent.com"
                   GIDServerClientID: "604284205800-50t8gftd0gjanq5rf43cm65upst539oc.apps.googleusercontent.com"
+                  CFBundleLocalizations:
+                    - en
+                    - az
+                    - ru
+                    - tr
                   CFBundleURLTypes:
                     - CFBundleTypeRole: Editor
                       CFBundleURLName: "com.googleusercontent.apps.604284205800-k5bh53v3bi25oa188rdept7gnoteacs4"
@@ -54,6 +64,7 @@ jobs:
                   SWIFT_VERSION: "5.0"
                   TARGETED_DEVICE_FAMILY: "1,2"
                   INFOPLIST_KEY_CFBundleDisplayName: R2T
+                  DEVELOPMENT_LANGUAGE: en
                   GENERATE_INFOPLIST_FILE: YES
                   INFOPLIST_KEY_UILaunchScreen_Generation: YES
                   INFOPLIST_KEY_UIUserInterfaceStyle: Dark
