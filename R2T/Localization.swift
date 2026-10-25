@@ -41,6 +41,55 @@ final class R2TLocalization: ObservableObject {
     }
 
     private static let translations: [String: [String: String]] = [
+        "verification_token_missing": ["az": "Təsdiq cavabında giriş tokeni tapılmadı.", "en": "The verification response did not include a login token.", "ru": "В ответе подтверждения отсутствует токен входа.", "tr": "Doğrulama yanıtında oturum açma belirteci bulunamadı."],
+        "verification_code_required": ["az": "6 rəqəmli kodu daxil et.", "en": "Enter the 6-digit code.", "ru": "Введите 6-значный код.", "tr": "6 haneli kodu gir."],
+        "name_required": ["az": "Ad və soyadını daxil et.", "en": "Enter your full name.", "ru": "Введите имя и фамилию.", "tr": "Adını ve soyadını gir."],
+        "password_too_short": ["az": "Şifrə ən azı 8 simvol olmalıdır.", "en": "Password must be at least 8 characters.", "ru": "Пароль должен содержать не менее 8 символов.", "tr": "Şifre en az 8 karakter olmalı."],
+        "invalid_username": ["az": "İstifadəçi adı 3–24 simvol olmalı; yalnız ingilis hərfləri, rəqəmlər və _ istifadə et.", "en": "Username must be 3–24 characters and contain only English letters, numbers, and _.", "ru": "Имя пользователя должно содержать 3–24 символа: только английские буквы, цифры и _.", "tr": "Kullanıcı adı 3–24 karakter olmalı; yalnızca İngilizce harfler, rakamlar ve _ içermeli."],
+        "invalid_email": ["az": "Düzgün e-poçt ünvanı daxil et.", "en": "Enter a valid email address.", "ru": "Введите правильный адрес электронной почты.", "tr": "Geçerli bir e-posta adresi gir."],
+        "verify_code_button": ["az": "KODU TƏSDİQLƏ", "en": "VERIFY CODE", "ru": "ПОДТВЕРДИТЬ КОД", "tr": "KODU DOĞRULA"],
+        "verification_code_placeholder": ["az": "6 rəqəmli kod", "en": "6-digit code", "ru": "6-значный код", "tr": "6 haneli kod"],
+        "verification_sent": ["az": "Təsdiq kodu bu ünvana göndərilib:", "en": "Verification code sent to:", "ru": "Код подтверждения отправлен на адрес:", "tr": "Doğrulama kodu şu adrese gönderildi:"],
+        "email_verification": ["az": "E-poçt təsdiqi", "en": "Email verification", "ru": "Подтверждение электронной почты", "tr": "E-posta doğrulama"],
+        "registration": ["az": "Qeydiyyat", "en": "Sign up", "ru": "Регистрация", "tr": "Kayıt ol"],
+        "registration_instructions": ["az": "Qeydiyyatı tamamlamaq üçün e-poçt ünvanına göndərilən təsdiq kodunu daxil etməlisən.", "en": "Enter the verification code sent to your email to complete registration.", "ru": "Чтобы завершить регистрацию, введите код подтверждения, отправленный на вашу почту.", "tr": "Kaydı tamamlamak için e-posta adresine gönderilen doğrulama kodunu gir."],
+        "register_button": ["az": "HESAB YARAT", "en": "CREATE ACCOUNT", "ru": "СОЗДАТЬ АККАУНТ", "tr": "HESAP OLUŞTUR"],
+        "registration_password": ["az": "Şifrə (ən azı 8 simvol)", "en": "Password (at least 8 characters)", "ru": "Пароль (не менее 8 символов)", "tr": "Şifre (en az 8 karakter)"],
+        "registration_email": ["az": "E-poçt ünvanı", "en": "Email address", "ru": "Адрес электронной почты", "tr": "E-posta adresi"],
+        "registration_account": ["az": "Hesab məlumatları", "en": "Account information", "ru": "Данные аккаунта", "tr": "Hesap bilgileri"],
+        "username": ["az": "İstifadəçi adı", "en": "Username", "ru": "Имя пользователя", "tr": "Kullanıcı adı"],
+        "full_name": ["az": "Ad və soyad", "en": "Full name", "ru": "Имя и фамилия", "tr": "Ad ve soyad"],
+        "registration_personal": ["az": "Şəxsi məlumatlar", "en": "Personal information", "ru": "Личная информация", "tr": "Kişisel bilgiler"],
+        "language_picker": {"az": "Dil", "en": "Language", "ru": "Язык", "tr": "Dil"},
+
+        "refresh_privacy": {"az": "Məxfilik ayarını yenilə", "en": "Refresh privacy settings", "ru": "Обновить настройки конфиденциальности", "tr": "Gizlilik ayarlarını yenile"},
+
+        "dark_mode": {"az": "Tünd rejim", "en": "Dark mode", "ru": "Тёмный режим", "tr": "Koyu mod"},
+
+        "appearance": {"az": "Görünüş", "en": "Appearance", "ru": "Внешний вид", "tr": "Görünüm"},
+
+        "button_sounds": {"az": "Düymə səsləri", "en": "Button sounds", "ru": "Звуки кнопок", "tr": "Düğme sesleri"},
+
+        "app_section": {"az": "Tətbiq", "en": "App", "ru": "Приложение", "tr": "Uygulama"},
+
+        "not_shown": {"az": "Göstərilmir", "en": "Not shown", "ru": "Не указано", "tr": "Gösterilmiyor"},
+
+        "account_email_label": {"az": "E-poçt", "en": "Email", "ru": "Эл. почта", "tr": "E-posta"},
+
+        "google_continue": ["az": "Google ilə davam et", "en": "Continue with Google", "ru": "Продолжить с Google", "tr": "Google ile devam et"],
+
+        "show_password": ["az": "Şifrəni göstər", "en": "Show password", "ru": "Показать пароль", "tr": "Şifreyi göster"],
+
+        "password_placeholder": ["az": "Şifrən", "en": "Your password", "ru": "Ваш пароль", "tr": "Şifren"],
+
+        "email": ["az": "E-poçt", "en": "Email", "ru": "Эл. почта", "tr": "E-posta"],
+
+        "login_subtitle": ["az": "Hesabına daxil olmaq üçün məlumatlarını yaz.", "en": "Enter your details to log in.", "ru": "Введите данные для входа в аккаунт.", "tr": "Hesabına giriş yapmak için bilgilerini yaz."],
+
+        "connect_with_everyone": ["az": "Hər kəslə əlaqə qur! 💙", "en": "Connect with everyone! 💙", "ru": "Общайся со всеми! 💙", "tr": "Herkesle bağlantı kur! 💙"],
+
+        "tagline": ["az": "Sosial dünya səninlə", "en": "Your social world", "ru": "Твой социальный мир", "tr": "Sosyal dünyan"],
+
         "accept_request": ["az": "✓ Qəbul et", "en": "✓ Accept", "ru": "✓ Принять", "tr": "✓ Kabul et"],
         "account": ["az": "Hesab", "en": "Account", "ru": "Аккаунт", "tr": "Hesap"],
         "account_created_login": ["az": "Hesab yaradıldı. İndi giriş et.", "en": "Account created. Log in now.", "ru": "Аккаунт создан. Теперь войдите.", "tr": "Hesap oluşturuldu. Şimdi giriş yap."],
@@ -111,7 +160,7 @@ final class R2TLocalization: ObservableObject {
         "checking": ["az": "Yoxlanılır...", "en": "Checking...", "ru": "Проверка...", "tr": "Kontrol ediliyor..."],
         "choose_profile_cover": ["az": "Profil arxa fonunu seç", "en": "Choose profile cover", "ru": "Выберите обложку профиля", "tr": "Profil kapak fotoğrafını seç"],
         "choose_profile_photo": ["az": "Profil şəklini seç", "en": "Choose profile photo", "ru": "Выберите фото профиля", "tr": "Profil fotoğrafını seç"],
-        "close": ["az": "Bağla", "en": "Close", "ru": "Закрыть", "tr": "Kapat"],
+"close": ["az": "Bağla", "en": "Close", "ru": "Закрыть", "tr": "Kapat"],
         "code_expiry": ["az": "Kod 10 dəqiqə ərzində etibarlıdır.", "en": "The code is valid for 10 minutes.", "ru": "Код действителен в течение 10 минут.", "tr": "Kod 10 dakika boyunca geçerlidir."],
         "code_not_sent": ["az": "Yeni kod göndərilmədi.", "en": "The new code could not be sent.", "ru": "Не удалось отправить новый код.", "tr": "Yeni kod gönderilemedi."],
         "code_placeholder": ["az": "6 rəqəmli kod", "en": "6-digit code", "ru": "6-значный код", "tr": "6 haneli kod"],
@@ -143,7 +192,7 @@ final class R2TLocalization: ObservableObject {
         "edit_message_title": ["az": "Mesajı redaktə et", "en": "Edit message", "ru": "Редактировать сообщение", "tr": "Mesajı düzenle"],
         "edit_profile": ["az": "Profili redaktə et", "en": "Edit profile", "ru": "Редактировать профиль", "tr": "Profili düzenle"],
         "email_code_description": ["az": "Hesabını aktivləşdirmək üçün emailinə göndərilən kodu daxil et.", "en": "Enter the code sent to your email to activate your account.", "ru": "Введите код из письма, чтобы активировать аккаунт.", "tr": "Hesabını etkinleştirmek için e-posta adresine gönderilen kodu gir."],
-        "email_placeholder": ["az": "Email", "en": "Email", "ru": "Электронная почта", "tr": "E-posta"],
+        "email_placeholder": ["az": "E-poçt ünvanın", "en": "Your email address", "ru": "Ваш адрес электронной почты", "tr": "E-posta adresin"],
         "enter_code": ["az": "6 rəqəmli kod daxil et.", "en": "Enter the 6-digit code.", "ru": "Введите 6-значный код.", "tr": "6 haneli kodu gir."],
         "enter_email_password": ["az": "Email və şifrəni daxil et.", "en": "Enter your email and password.", "ru": "Введите email и пароль.", "tr": "E-posta adresini ve şifreni gir."],
         "enter_invite_code": ["az": "Dəvət kodunu daxil et.", "en": "Enter an invite code.", "ru": "Введите код приглашения.", "tr": "Davet kodunu gir."],
@@ -391,7 +440,7 @@ final class R2TLocalization: ObservableObject {
         "quick_login": ["az": "Sürətli giriş", "en": "Quick login", "ru": "Быстрый вход", "tr": "Hızlı giriş"],
         "quick_login_title": ["az": "Sürətli giriş", "en": "Quick login", "ru": "Быстрый вход", "tr": "Hızlı giriş"],
         "recent_chats_failed": ["az": "Son yazışmalar yüklənmədi.", "en": "Recent conversations could not be loaded.", "ru": "Не удалось загрузить последние переписки.", "tr": "Son sohbetler yüklenemedi."],
-        "registration_failed": ["az": "Qeydiyyat uğursuz oldu.", "en": "Registration failed.", "ru": "Не удалось зарегистрироваться.", "tr": "Kayıt başarısız."],
+"registration_failed": ["az": "Qeydiyyat tamamlanmadı.", "en": "Registration could not be completed.", "ru": "Не удалось завершить регистрацию.", "tr": "Kayıt tamamlanamadı."],
         "remove_action": ["az": "Çıxar", "en": "Remove", "ru": "Удалить", "tr": "Kaldır"],
         "remove_favorite": ["az": "Sevimlilərdən sil", "en": "Remove from favorites", "ru": "Убрать из избранного", "tr": "Favorilerden kaldır"],
         "remove_member": ["az": "Üzvü çıxar", "en": "Remove member", "ru": "Удалить участника", "tr": "Üyeyi çıkar"],
@@ -406,7 +455,7 @@ final class R2TLocalization: ObservableObject {
         "requesting_code": ["az": "Yeni təsdiq kodu istənilir...", "en": "Requesting a new verification code...", "ru": "Запрашивается новый код подтверждения...", "tr": "Yeni doğrulama kodu isteniyor..."],
         "requests_load_failed": ["az": "Mesaj istəkləri yüklənmədi.", "en": "Message requests could not be loaded.", "ru": "Не удалось загрузить запросы сообщений.", "tr": "Mesaj istekleri yüklenemedi."],
         "resend_after": ["az": "60 saniyə sonra yenidən istə", "en": "Request again in 60 seconds", "ru": "Повторный запрос через 60 секунд", "tr": "60 saniye sonra tekrar dene"],
-        "resend_code": ["az": "Kodu yenidən göndər", "en": "Resend code", "ru": "Отправить код повторно", "tr": "Kodu yeniden gönder"],
+"resend_code": ["az": "Kodu yenidən göndər", "en": "Resend code", "ru": "Отправить код повторно", "tr": "Kodu yeniden gönder"],
         "return_group": ["az": "Qrupa qayıt", "en": "Return to group", "ru": "Вернуться в группу", "tr": "Gruba dön"],
         "save": ["az": "Yadda saxla", "en": "Save", "ru": "Сохранить", "tr": "Kaydet"],
         "save_action": ["az": "Yadda saxla", "en": "Save", "ru": "Сохранить", "tr": "Kaydet"],

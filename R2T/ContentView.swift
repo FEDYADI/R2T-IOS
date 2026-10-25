@@ -162,11 +162,11 @@ struct ContentView: View {
                         .scaledToFit()
                         .frame(width: 100, height: 100)
 
-                    Text("Sosial dünya səninlə")
+                    Text(localization.text("tagline"))
                         .font(.system(size: 16))
                         .foregroundStyle(.white.opacity(0.7))
 
-                    Text("Hər kəslə əlaqə qur! 💙")
+                    Text(localization.text("connect_with_everyone"))
                         .foregroundStyle(.white.opacity(0.8))
                 }
                 .frame(maxWidth: .infinity)
@@ -178,36 +178,36 @@ struct ContentView: View {
                         .stroke(neonBlue.opacity(0.7), lineWidth: 1)
                 }
 
-                Text("Xoş gəlmisən!")
+                Text(localization.text("welcome"))
                     .font(.system(size: 28, weight: .bold))
 
-                Text("Hesabına daxil olmaq üçün məlumatlarını yaz.")
+                Text(localization.text("login_subtitle"))
                     .foregroundStyle(.white.opacity(0.65))
 
                 VStack(alignment: .leading, spacing: 9) {
-                    fieldLabel("E-POÇT")
-                    TextField("E-poçt ünvanın", text: $email)
+                    fieldLabel(localization.text("email").uppercased())
+                    TextField(localization.text("email_placeholder"), text: $email)
                         .keyboardType(.emailAddress)
                         .textContentType(.emailAddress)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .loginField(neonBlue)
 
-                    fieldLabel("ŞİFRƏ")
+                    fieldLabel(localization.text("password").uppercased())
                         .padding(.top, 8)
 
                     Group {
                         if showPassword {
-                            TextField("Şifrən", text: $password)
+                            TextField(localization.text("password_placeholder"), text: $password)
                         } else {
-                            SecureField("Şifrən", text: $password)
+                            SecureField(localization.text("password_placeholder"), text: $password)
                         }
                     }
                     .textContentType(.password)
                     .textInputAutocapitalization(.never)
                     .loginField(neonBlue)
 
-                    Toggle("Şifrəni göstər", isOn: $showPassword)
+                    Toggle(localization.text("show_password"), isOn: $showPassword)
                         .tint(neonBlue)
                 }
 
@@ -218,7 +218,7 @@ struct ContentView: View {
                         if isLoading {
                             ProgressView().tint(.white)
                         } else {
-                            Text("DAXİL OL")
+                            Text(localization.text("login").uppercased())
                                 .fontWeight(.bold)
                         }
                     }
@@ -241,7 +241,7 @@ struct ContentView: View {
                     HStack(spacing: 10) {
                         Image(systemName: "g.circle.fill")
                             .font(.system(size: 22))
-                        Text("Google ilə davam et")
+                        Text(localization.text("google_continue"))
                             .fontWeight(.semibold)
                     }
                     .foregroundStyle(.white)
@@ -273,9 +273,9 @@ struct ContentView: View {
                     showRegisterSheet = true
                 } label: {
                     HStack(spacing: 6) {
-                        Text("Hesabın yoxdur?")
+                        Text(localization.text("no_account"))
                             .foregroundStyle(.white.opacity(0.7))
-                        Text("Hesab yarat")
+                        Text(localization.text("create_account"))
                             .fontWeight(.bold)
                             .foregroundStyle(neonBlue)
                     }
@@ -306,10 +306,10 @@ struct ContentView: View {
             }
 
             HStack(spacing: 0) {
-                tabButton("house.fill", title: "Ana səhifə", tab: 0)
-                tabButton("bubble.left.and.bubble.right.fill", title: "Söhbətlər", tab: 1)
-                tabButton("person.3.fill", title: "Qruplar", tab: 2)
-                tabButton("person.crop.circle.fill", title: "Profil", tab: 3)
+                tabButton("house.fill", title: localization.text("home"), tab: 0)
+                tabButton("bubble.left.and.bubble.right.fill", title: localization.text("chats"), tab: 1)
+                tabButton("person.3.fill", title: localization.text("groups"), tab: 2)
+                tabButton("person.crop.circle.fill", title: localization.text("profile"), tab: 3)
             }
             .padding(.top, 11)
             .padding(.bottom, 5)
@@ -418,7 +418,7 @@ struct ContentView: View {
                             Text("R2T")
                                 .font(.system(size: 24, weight: .bold))
                                 .foregroundStyle(neonBlue)
-                            Text("Sosial dünya səninlə")
+                            Text(localization.text("tagline"))
                                 .font(.caption)
                                 .foregroundStyle(.white.opacity(0.6))
                         }
@@ -1024,7 +1024,7 @@ struct ContentView: View {
         VStack(spacing: 0) {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Qruplar")
+                    Text(localization.text("groups"))
                         .font(.system(size: 27, weight: .bold))
                         .foregroundStyle(.white)
                     Text("Birlikdə söhbət edin 💙")
@@ -1196,7 +1196,7 @@ struct ContentView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Bağla") { showCreateGroup = false }
+                        Button(localization.text("close")) { showCreateGroup = false }
                     }
                 }
             }
@@ -1234,7 +1234,7 @@ struct ContentView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Bağla") { showJoinGroup = false }
+                        Button(localization.text("close")) { showJoinGroup = false }
                     }
                 }
             }
@@ -1460,7 +1460,7 @@ struct ContentView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
-                    Button("Bağla") {
+                    Button(localization.text("close")) {
                         showGroupChat = false
                     }
                 }
@@ -1748,7 +1748,7 @@ struct ContentView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Bağla") { showGroupProfile = false }
+                    Button(localization.text("close")) { showGroupProfile = false }
                 }
             }
 
@@ -2051,7 +2051,7 @@ struct ContentView: View {
             Image(systemName: "bubble.left.and.bubble.right.fill")
                 .font(.system(size: 46))
                 .foregroundStyle(neonBlue)
-            Text("Söhbətlər")
+            Text(localization.text("chats"))
                 .font(.title2.bold())
             Text("Şəxsi söhbətlər növbəti mərhələdə qoşulacaq.")
                 .font(.subheadline)
@@ -2072,7 +2072,7 @@ struct ContentView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    Text("Profil")
+                    Text(localization.text("profile"))
                         .font(.system(size: 27, weight: .bold))
                     Spacer()
                     HStack(spacing: 10) {
@@ -2318,27 +2318,27 @@ struct ContentView: View {
                         icon: "at"
                     )
                     settingsInfoRow(
-                        "E-poçt",
-                        value: (currentUser["email"] as? String) ?? "Göstərilmir",
+                        localization.text("account_email_label"),
+                        value: (currentUser["email"] as? String) ?? localization.text("not_shown"),
                         icon: "envelope"
                     )
-                    Button("Profili redaktə et") {
+                    Button(localization.text("edit_profile")) {
                         showSettings = false
                         showEditProfile = true
                     }
                 }
 
-                Section("Tətbiq") {
-                    Toggle("Düymə səsləri", isOn: $settingsSounds)
+                Section(localization.text("app_section")) {
+                    Toggle(localization.text("button_sounds"), isOn: $settingsSounds)
                         .onChange(of: settingsSounds) { value in
                             UserDefaults.standard.set(value, forKey: "r2t_ui_sounds")
                         }
 
-                    settingsInfoRow("Görünüş", value: "Tünd rejim", icon: "moon.stars")
+                    settingsInfoRow(localization.text("appearance"), value: localization.text("dark_mode"), icon: "moon.stars")
                     HStack {
                         Label(localization.text("language"), systemImage: "globe")
                         Spacer()
-                        Picker("Language", selection: Binding(
+                        Picker(localization.text("language_picker"), selection: Binding(
                             get: { localization.language },
                             set: { localization.setLanguage($0) }
                         )) {
@@ -2350,8 +2350,8 @@ struct ContentView: View {
                     }
                 }
 
-                Section("Məxfilik") {
-                    Toggle("Mesaj məxfiliyi", isOn: Binding(
+                Section(localization.text("privacy_section")) {
+                    Toggle(localization.text("message_privacy"), isOn: Binding(
                         get: { settingsPrivacyEnabled },
                         set: { value in
                             Task { await updateSettingsPrivacy(value) }
@@ -2368,13 +2368,13 @@ struct ContentView: View {
                             .foregroundStyle(.red)
                     }
 
-                    Button("Məxfilik ayarını yenilə") {
+                    Button(localization.text("refresh_privacy")) {
                         Task { await loadSettingsPrivacy() }
                     }
                 }
 
                 Section {
-                    Button("Hesabdan çıxış et", role: .destructive) {
+                    Button(localization.text("logout"), role: .destructive) {
                         showSettings = false
                         logout()
                     }
@@ -2382,7 +2382,7 @@ struct ContentView: View {
             }
             .scrollContentBackground(.hidden)
             .background(background)
-            .navigationTitle("Ayarlar")
+            .navigationTitle(localization.text("settings"))
             .navigationBarTitleDisplayMode(.inline)
             .task {
                 settingsSounds = UserDefaults.standard.object(forKey: "r2t_ui_sounds") as? Bool ?? true
@@ -2700,7 +2700,7 @@ struct ContentView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Bağla") { showOtherProfile = false }
+                    Button(localization.text("close")) { showOtherProfile = false }
                 }
             }
             .task(id: otherProfileID) {
@@ -3018,24 +3018,24 @@ struct ContentView: View {
     private var registrationView: some View {
         NavigationView {
             Form {
-                Section("Şəxsi məlumatlar") {
-                    TextField("Ad və soyad", text: $registerName)
+                Section(localization.text("registration_personal")) {
+                    TextField(localization.text("full_name"), text: $registerName)
                         .textContentType(.name)
 
-                    TextField("İstifadəçi adı", text: $registerUsername)
+                    TextField(localization.text("username"), text: $registerUsername)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .textContentType(.username)
                 }
 
-                Section("Hesab məlumatları") {
-                    TextField("E-poçt ünvanı", text: $registerEmail)
+                Section(localization.text("registration_account")) {
+                    TextField(localization.text("registration_email"), text: $registerEmail)
                         .keyboardType(.emailAddress)
                         .textContentType(.emailAddress)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
 
-                    SecureField("Şifrə (ən azı 8 simvol)", text: $registerPassword)
+                    SecureField(localization.text("registration_password"), text: $registerPassword)
                         .textContentType(.newPassword)
                 }
 
@@ -3055,7 +3055,7 @@ struct ContentView: View {
                             if registrationBusy {
                                 ProgressView()
                             } else {
-                                Text("HESAB YARAT")
+                                Text(localization.text("register_button"))
                                     .fontWeight(.bold)
                             }
                             Spacer()
@@ -3065,18 +3065,18 @@ struct ContentView: View {
                 }
 
                 Section {
-                    Text("Qeydiyyatı tamamlamaq üçün e-poçt ünvanına göndərilən təsdiq kodunu daxil etməlisən.")
+                    Text(localization.text("registration_instructions"))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
             }
             .scrollContentBackground(.hidden)
             .background(background)
-            .navigationTitle("Qeydiyyat")
+            .navigationTitle(localization.text("registration"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Bağla") {
+                    Button(localization.text("close")) {
                         showRegisterSheet = false
                     }
                 }
@@ -3087,12 +3087,12 @@ struct ContentView: View {
     private var verificationView: some View {
         NavigationView {
             Form {
-                Section("E-poçt təsdiqi") {
-                    Text("Təsdiq kodu bu ünvana göndərilib:")
+                Section(localization.text("email_verification")) {
+                    Text(localization.text("verification_sent"))
                     Text(verificationEmail)
                         .fontWeight(.semibold)
 
-                    TextField("6 rəqəmli kod", text: $verificationCode)
+                    TextField(localization.text("verification_code_placeholder"), text: $verificationCode)
                         .keyboardType(.numberPad)
                         .textContentType(.oneTimeCode)
                         .onChange(of: verificationCode) { newValue in
@@ -3121,7 +3121,7 @@ struct ContentView: View {
                             if verificationBusy {
                                 ProgressView()
                             } else {
-                                Text("KODU TƏSDİQLƏ")
+                                Text(localization.text("verify_code_button"))
                                     .fontWeight(.bold)
                             }
                             Spacer()
@@ -3129,7 +3129,7 @@ struct ContentView: View {
                     }
                     .disabled(verificationBusy || verificationCode.count != 6)
 
-                    Button("Kodu yenidən göndər") {
+                    Button(localization.text("resend_code")) {
                         Task { await resendRegistrationCode() }
                     }
                     .disabled(verificationBusy)
@@ -3137,11 +3137,11 @@ struct ContentView: View {
             }
             .scrollContentBackground(.hidden)
             .background(background)
-            .navigationTitle("E-poçt təsdiqi")
+            .navigationTitle(localization.text("email_verification"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Bağla") {
+                    Button(localization.text("close")) {
                         showVerifySheet = false
                     }
                 }
@@ -3162,7 +3162,7 @@ struct ContentView: View {
 
         guard cleanEmail.contains("@"),
               cleanEmail.split(separator: "@").count == 2 else {
-            registrationStatus = "Düzgün e-poçt ünvanı daxil et."
+            registrationStatus = localization.text("invalid_email")
             return
         }
 
@@ -3170,17 +3170,17 @@ struct ContentView: View {
             of: "^[a-z0-9_]{3,24}$",
             options: .regularExpression
         ) != nil else {
-            registrationStatus = "İstifadəçi adı 3–24 simvol olmalı; yalnız ingilis hərfləri, rəqəmlər və _ istifadə et."
+            registrationStatus = localization.text("invalid_username")
             return
         }
 
         guard registerPassword.count >= 8 else {
-            registrationStatus = "Şifrə ən azı 8 simvol olmalıdır."
+            registrationStatus = localization.text("password_too_short")
             return
         }
 
         guard !name.isEmpty else {
-            registrationStatus = "Ad və soyadını daxil et."
+            registrationStatus = localization.text("name_required")
             return
         }
 
@@ -3198,7 +3198,7 @@ struct ContentView: View {
 
             guard result["verificationRequired"] as? Bool == true else {
                 registrationStatus = result["error"] as? String
-                    ?? "Qeydiyyat tamamlanmadı."
+                    ?? localization.text("registration_failed")
                 return
             }
 
@@ -3215,7 +3215,7 @@ struct ContentView: View {
     @MainActor
     private func verifyRegistrationCode() async {
         guard verificationCode.count == 6 else {
-            verificationStatus = "6 rəqəmli kodu daxil et."
+            verificationStatus = localization.text("verification_code_required")
             return
         }
 
@@ -3231,7 +3231,7 @@ struct ContentView: View {
 
             guard let token = result["token"] as? String, !token.isEmpty else {
                 verificationStatus = result["error"] as? String
-                    ?? "Təsdiq cavabında giriş tokeni tapılmadı."
+                    ?? localization.text("verification_token_missing")
                 return
             }
 
