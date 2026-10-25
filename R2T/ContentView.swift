@@ -45,6 +45,26 @@ struct ContentView: View {
     @State private var groupChatSending = false
     @State private var groupChatError = ""
     @State private var showGroupChat = false
+
+    @State private var showGroupProfile = false
+
+    @State private var pendingGroupMemberId: Int?
+    @State private var pendingGroupMemberName = ""
+    @State private var showRemoveGroupMemberConfirmation = false
+    @State private var showLeaveGroupConfirmation = false
+    @State private var showDeleteGroupConfirmation = false
+    @State private var groupDestructiveActionBusy = false
+    @State private var groupDestructiveActionError = ""
+
+    @State private var showGroupSettings = false
+    @State private var selectedGroupAvatarItem: PhotosPickerItem?
+    @State private var groupSettingsName = ""
+    @State private var groupSettingsMessagesEnabled = true
+    @State private var groupSettingsCallPermission = "everyone"
+    @State private var groupSettingsBusy = false
+    @State private var groupSettingsError = ""
+    @State private var groupAvatarBusy = false
+    @State private var groupProfileError = ""
     @State private var messages: [[String: Any]] = []
     @State private var posts: [[String: Any]] = []
     @State private var myProfilePosts: [[String: Any]] = []
@@ -1343,7 +1363,7 @@ struct ContentView: View {
                 .padding()
             }
             .background(background.ignoresSafeArea())
-            .navigationTitle(activeGroup?["name"] as? String ?? "Qrup")
+            .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
@@ -1351,18 +1371,537 @@ struct ContentView: View {
                         showGroupChat = false
                     }
                 }
-                ToolbarItem(placement: .navigationBarTrailing) {
+                ToolbarItem(placement: .principal) {
                     Button {
-                        Task { await reloadGroupChat() }
+                        showGroupProfile = true
                     } label: {
-                        Image(systemName: "arrow.clockwise")
+                        HStack(spacing: 8) {
+                            Group {
+                                if let avatar = activeGroup?["avatar"] as? String,
+                                   !avatar.isEmpty {
+                                    profileImageURL(avatar)
+                                } else {
+                                    Image(systemName: "person.3.fill")
+                                        .resizable()
+                                        .scaledToFit()
+                                        .padding(7)
+                                        .background(neonBlue.opacity(0.18))
+                                }
+                            }
+                            .frame(width: 34, height: 34)
+                            .clipShape(Circle())
+
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(activeGroup?["name"] as? String ?? "Qrup")
+                                    .font(.system(size: 14, weight: .bold))
+                                    .lineLimit(1)
+                                Text("\(activeGroupMembers.count) üzv")
+                                    .font(.system(size: 10))
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Menu {
+                        Button {
+                            showGroupProfile = true
+                        } label: {
+                            Label("Qrup profili və üzvlər", systemImage: "person.3")
+                        }
+
+                        Button {
+                            showGroupSettings = true
+                        } label: {
+                            Label("Qrup parametrləri", systemImage: "gearshape")
+                        }
+
+                        Button {
+                            Task { await reloadGroupChat() }
+                        } label: {
+                            Label("Yenilə", systemImage: "arrow.clockwise")
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                            .font(.system(size: 20, weight: .semibold))
                     }
                 }
+            }
+            .sheet(isPresented: $showGroupProfile) {
+                groupProfileSheet
+            }
+            .sheet(isPresented: $showGroupSettings) {
+                groupSettingsSheet
             }
         }
     }
 
     @MainActor
+
+    private var groupProfileSheet: some View {
+        NavigationView {
+            ScrollView {
+                VStack(spacing: 18) {
+                    Group {
+                        if let avatar = activeGroup?["avatar"] as? String,
+                           !avatar.isEmpty {
+                            profileImageURL(avatar)
+                        } else {
+                            ZStack {
+                                Circle().fill(neonBlue.opacity(0.18))
+                                Image(systemName: "person.3.fill")
+                                    .font(.system(size: 42))
+                                    .foregroundStyle(neonBlue)
+                            }
+                        }
+                    }
+                    .frame(width: 112, height: 112)
+                    .clipShape(Circle())
+                    .padding(.top, 22)
+
+                    Text(activeGroup?["name"] as? String ?? "Qrup")
+                        .font(.system(size: 23, weight: .bold))
+                    Text("\(activeGroupMembers.count) üzv")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+
+                    if (activeGroup?["role"] as? String) == "owner" {
+                        PhotosPicker(
+                            selection: $selectedGroupAvatarItem,
+                            matching: .images
+                        ) {
+                            Label("Qrup şəklini dəyiş", systemImage: "camera")
+                                .frame(maxWidth: .infinity)
+                                .padding(12)
+                                .background(neonBlue.opacity(0.15))
+                                .clipShape(RoundedRectangle(cornerRadius: 12))
+                        }
+                        .disabled(groupAvatarBusy)
+                        .onChange(of: selectedGroupAvatarItem) { item in
+                            guard let item else { return }
+                            Task {
+                                guard let data = try? await item.loadTransferable(type: Data.self) else {
+                                    groupProfileError = "Şəkli oxumaq mümkün olmadı."
+                                    return
+                                }
+                                await uploadActiveGroupAvatar(data)
+                                selectedGroupAvatarItem = nil
+                            }
+                        }
+                    }
+
+                    if groupAvatarBusy {
+                        ProgressView("Şəkil yüklənir…")
+                    }
+
+                    if (activeGroup?["role"] as? String) == "owner" {
+                        Button {
+                            Task { await renewActiveGroupInvite() }
+                        } label: {
+                            Label("Dəvət linkini yenilə", systemImage: "arrow.clockwise")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+                        .disabled(groupAvatarBusy || groupSettingsBusy)
+                    }
+
+                    if let link = activeGroup?["invite_link"] as? String,
+                       !link.isEmpty {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Dəvət linki")
+                                .font(.headline)
+                            Text(link)
+                                .font(.footnote)
+                                .textSelection(.enabled)
+                            Button {
+                                UIPasteboard.general.string = link
+                                groupProfileError = "Dəvət linki köçürüldü."
+                            } label: {
+                                Label("Linki köçür", systemImage: "doc.on.doc")
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .tint(neonBlue)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding()
+                        .background(neonBlue.opacity(0.08))
+                        .clipShape(RoundedRectangle(cornerRadius: 14))
+                    }
+
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Üzvlər")
+                            .font(.headline)
+
+                        ForEach(Array(activeGroupMembers.enumerated()), id: \.offset) { _, member in
+                            HStack(spacing: 10) {
+                                if let avatar = member["avatar"] as? String,
+                                   !avatar.isEmpty {
+                                    profileImageURL(avatar)
+                                        .frame(width: 42, height: 42)
+                                        .clipShape(Circle())
+                                } else {
+                                    Image(systemName: "person.crop.circle.fill")
+                                        .font(.system(size: 38))
+                                        .foregroundStyle(neonBlue)
+                                }
+
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(member["name"] as? String
+                                         ?? member["username"] as? String
+                                         ?? "İstifadəçi")
+                                        .font(.system(size: 15, weight: .semibold))
+                                    Text({
+                                        switch member["role"] as? String ?? "member" {
+                                        case "owner": return "Qrup sahibi"
+                                        case "admin": return "Admin"
+                                        default: return "Üzv"
+                                        }
+                                    }())
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                }
+                                Spacer()
+
+                                let myRole = activeGroup?["role"] as? String ?? "member"
+                                let memberRole = member["role"] as? String ?? "member"
+                                let memberId = (member["id"] as? Int)
+                                    ?? (member["user_id"] as? Int)
+                                let isOwnerMember = memberRole == "owner"
+
+                                if let memberId,
+                                   memberId != (activeGroup?["owner_id"] as? Int),
+                                   !isOwnerMember {
+                                    Menu {
+                                        if myRole == "owner" && memberRole != "admin" {
+                                            Button {
+                                                Task { await promoteActiveGroupMember(memberId) }
+                                            } label: {
+                                                Label("Admin et", systemImage: "person.badge.key")
+                                            }
+                                        }
+
+                                        if myRole == "owner" ||
+                                           (myRole == "admin" && memberRole == "member") {
+                                            Button(role: .destructive) {
+                                                pendingGroupMemberId = memberId
+                                                pendingGroupMemberName =
+                                                    member["name"] as? String
+                                                    ?? member["username"] as? String
+                                                    ?? "bu üzv"
+                                                showRemoveGroupMemberConfirmation = true
+                                            } label: {
+                                                Label("Qrupdan çıxar", systemImage: "person.crop.circle.badge.minus")
+                                            }
+                                        }
+                                    } label: {
+                                        Image(systemName: "ellipsis")
+                                            .font(.system(size: 17, weight: .semibold))
+                                            .padding(8)
+                                    }
+                                }
+                            }
+                            .padding(.vertical, 3)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding()
+                    .background(neonBlue.opacity(0.06))
+                    .clipShape(RoundedRectangle(cornerRadius: 14))
+
+
+                    Divider()
+
+                    if (activeGroup?["role"] as? String) == "owner" {
+                        Button(role: .destructive) {
+                            showDeleteGroupConfirmation = true
+                        } label: {
+                            Label("Qrupu sil", systemImage: "trash")
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .disabled(groupDestructiveActionBusy)
+                    } else {
+                        Button(role: .destructive) {
+                            showLeaveGroupConfirmation = true
+                        } label: {
+                            Label("Qrupdan çıx", systemImage: "rectangle.portrait.and.arrow.right")
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .disabled(groupDestructiveActionBusy)
+                    }
+
+                    if groupDestructiveActionBusy {
+                        ProgressView("Əməliyyat icra olunur…")
+                    }
+
+                    if !groupDestructiveActionError.isEmpty {
+                        Text(groupDestructiveActionError)
+                            .font(.footnote)
+                            .foregroundStyle(.red)
+                    }
+
+                    if !groupProfileError.isEmpty {
+                        Text(groupProfileError)
+                            .font(.footnote)
+                            .foregroundStyle(neonBlue)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 24)
+            }
+            .background(background.ignoresSafeArea())
+            .navigationTitle("Qrup profili")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("Bağla") { showGroupProfile = false }
+                }
+            }
+
+            .alert("Üzvü qrupdan çıxar?", isPresented: $showRemoveGroupMemberConfirmation) {
+                Button("Ləğv et", role: .cancel) {
+                    pendingGroupMemberId = nil
+                }
+                Button("Çıxar", role: .destructive) {
+                    if let id = pendingGroupMemberId {
+                        Task { await removeActiveGroupMember(id) }
+                    }
+                }
+            } message: {
+                Text("\(pendingGroupMemberName) qrupdan çıxarılacaq.")
+            }
+        }
+
+        .alert("Qrupdan çıxmaq istəyirsən?", isPresented: $showLeaveGroupConfirmation) {
+            Button("Ləğv et", role: .cancel) {}
+            Button("Qrupdan çıx", role: .destructive) {
+                Task { await leaveActiveGroup() }
+            }
+        } message: {
+            Text("Bu qrupun üzvlüyündən çıxacaqsan.")
+        }
+        .alert("Qrupu silmək istəyirsən?", isPresented: $showDeleteGroupConfirmation) {
+            Button("Ləğv et", role: .cancel) {}
+            Button("Qrupu sil", role: .destructive) {
+                Task { await deleteActiveGroup() }
+            }
+        } message: {
+            Text("Qrup və onun mesajları silinə bilər. Bu əməliyyat geri qaytarılmaya bilər.")
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    private var groupSettingsSheet: some View {
+        NavigationView {
+            Form {
+                Section("Qrup məlumatları") {
+                    TextField("Qrupun adı", text: $groupSettingsName)
+                        .disabled((activeGroup?["role"] as? String) != "owner")
+
+                    Toggle(
+                        "Üzvlər mesaj yaza bilsin",
+                        isOn: $groupSettingsMessagesEnabled
+                    )
+                    .disabled((activeGroup?["role"] as? String) != "owner")
+
+                    Picker("Zəng icazəsi", selection: $groupSettingsCallPermission) {
+                        Text("Hamı").tag("everyone")
+                        Text("Yalnız adminlər").tag("admins")
+                        Text("Bağlı").tag("disabled")
+                    }
+                    .disabled(
+                        !["owner", "admin"].contains(activeGroup?["role"] as? String ?? "member")
+                    )
+                }
+
+                if !groupSettingsError.isEmpty {
+                    Section {
+                        Text(groupSettingsError)
+                            .foregroundStyle(.red)
+                    }
+                }
+
+                Section {
+                    Button {
+                        Task { await saveActiveGroupSettings() }
+                    } label: {
+                        HStack {
+                            Spacer()
+                            if groupSettingsBusy {
+                                ProgressView()
+                            } else {
+                                Text("Parametrləri yadda saxla")
+                                    .fontWeight(.bold)
+                            }
+                            Spacer()
+                        }
+                    }
+                    .disabled(groupSettingsBusy)
+                }
+            }
+            .navigationTitle("Qrup parametrləri")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button("Ləğv et") { showGroupSettings = false }
+                }
+            }
+            .onAppear {
+                groupSettingsName = activeGroup?["name"] as? String ?? ""
+                if let value = activeGroup?["messages_enabled"] as? Bool {
+                    groupSettingsMessagesEnabled = value
+                } else {
+                    groupSettingsMessagesEnabled =
+                        (activeGroup?["messages_enabled"] as? Int ?? 1) != 0
+                }
+                groupSettingsCallPermission =
+                    activeGroup?["call_permission"] as? String ?? "everyone"
+                groupSettingsError = ""
+            }
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    @MainActor
+    private func uploadActiveGroupAvatar(_ data: Data) async {
+        guard let id = activeGroup?["id"] as? Int else { return }
+        groupAvatarBusy = true
+        defer { groupAvatarBusy = false }
+
+        do {
+            let result = try await R2TAPI.uploadGroupAvatar(id, data: data)
+            if let avatar = result["avatar"] as? String {
+                activeGroup?["avatar"] = avatar
+            }
+            await reloadGroupChat()
+            groupProfileError = "Qrup şəkli yeniləndi."
+        } catch {
+            groupProfileError = error.localizedDescription
+        }
+    }
+
+    @MainActor
+    private func saveActiveGroupSettings() async {
+        guard let id = activeGroup?["id"] as? Int else { return }
+
+        let role = activeGroup?["role"] as? String ?? "member"
+        var settings: [String: Any] = [
+            "call_permission": groupSettingsCallPermission
+        ]
+
+        if role == "owner" {
+            let name = groupSettingsName.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard (2...40).contains(name.count) else {
+                groupSettingsError = "Qrup adı 2–40 simvol olmalıdır."
+                return
+            }
+            settings["name"] = name
+            settings["messages_enabled"] = groupSettingsMessagesEnabled
+        }
+
+        groupSettingsBusy = true
+        groupSettingsError = ""
+        defer { groupSettingsBusy = false }
+
+        do {
+            try await R2TAPI.updateGroupSettings(id, settings: settings)
+            await reloadGroupChat()
+            await loadGroups()
+            showGroupSettings = false
+        } catch {
+            groupSettingsError = error.localizedDescription
+        }
+    }
+
+
+    @MainActor
+    private func renewActiveGroupInvite() async {
+        guard let id = activeGroup?["id"] as? Int else { return }
+        groupProfileError = ""
+        do {
+            let result = try await R2TAPI.renewGroupInvite(id)
+            if let link = result["invite_link"] as? String {
+                activeGroup?["invite_link"] = link
+            }
+            if let token = result["invite_token"] as? String {
+                activeGroup?["invite_token"] = token
+            }
+            groupProfileError = "Dəvət linki yeniləndi."
+            await loadGroups()
+        } catch {
+            groupProfileError = error.localizedDescription
+        }
+    }
+
+    @MainActor
+    private func promoteActiveGroupMember(_ userId: Int) async {
+        guard let id = activeGroup?["id"] as? Int else { return }
+        groupProfileError = ""
+        do {
+            try await R2TAPI.promoteGroupMember(id, userId: userId)
+            await reloadGroupChat()
+            groupProfileError = "Üzv admin edildi."
+        } catch {
+            groupProfileError = error.localizedDescription
+        }
+    }
+
+    @MainActor
+    private func removeActiveGroupMember(_ userId: Int) async {
+        guard let id = activeGroup?["id"] as? Int else { return }
+        groupProfileError = ""
+        do {
+            try await R2TAPI.removeGroupMember(id, userId: userId)
+            pendingGroupMemberId = nil
+            await reloadGroupChat()
+            groupProfileError = "Üzv qrupdan çıxarıldı."
+        } catch {
+            groupProfileError = error.localizedDescription
+        }
+    }
+
+
+    @MainActor
+    private func leaveActiveGroup() async {
+        guard let id = activeGroup?["id"] as? Int else { return }
+        groupDestructiveActionBusy = true
+        groupDestructiveActionError = ""
+        defer { groupDestructiveActionBusy = false }
+
+        do {
+            try await R2TAPI.leaveGroup(id)
+            showGroupProfile = false
+            showGroupChat = false
+            activeGroup = nil
+            activeGroupMembers = []
+            activeGroupMessages = []
+            await loadGroups()
+        } catch {
+            groupDestructiveActionError = error.localizedDescription
+        }
+    }
+
+    @MainActor
+    private func deleteActiveGroup() async {
+        guard let id = activeGroup?["id"] as? Int else { return }
+        groupDestructiveActionBusy = true
+        groupDestructiveActionError = ""
+        defer { groupDestructiveActionBusy = false }
+
+        do {
+            try await R2TAPI.deleteGroup(id)
+            showGroupProfile = false
+            showGroupChat = false
+            activeGroup = nil
+            activeGroupMembers = []
+            activeGroupMessages = []
+            await loadGroups()
+        } catch {
+            groupDestructiveActionError = error.localizedDescription
+        }
+    }
+
     private func loadGroups() async {
         groupsLoading = true
         groupsError = ""

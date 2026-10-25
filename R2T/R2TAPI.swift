@@ -380,6 +380,100 @@ enum R2TAPI {
     }
 
 
+
+    // Qrup parametrləri və üzvlərin idarə edilməsi
+    static func updateGroupSettings(
+        _ id: Int, settings: [String: Any]
+    ) async throws {
+        _ = try await request(
+            "PUT", "/api/groups/\(id)/settings",
+            body: settings, authenticated: true
+        )
+    }
+
+    static func renewGroupInvite(_ id: Int) async throws -> [String: Any] {
+        try await request(
+            "POST", "/api/groups/\(id)/invite/renew",
+            body: [:], authenticated: true
+        )
+    }
+
+    static func promoteGroupMember(_ id: Int, userId: Int) async throws {
+        _ = try await request(
+            "POST", "/api/groups/\(id)/admins",
+            body: ["user_id": userId], authenticated: true
+        )
+    }
+
+    static func removeGroupMember(_ id: Int, userId: Int) async throws {
+        _ = try await request(
+            "DELETE", "/api/groups/\(id)/members/\(userId)",
+            authenticated: true
+        )
+    }
+
+    static func leaveGroup(_ id: Int) async throws {
+        _ = try await request(
+            "POST", "/api/groups/\(id)/leave",
+            body: [:], authenticated: true
+        )
+    }
+
+    static func deleteGroup(_ id: Int) async throws {
+        _ = try await request(
+            "DELETE", "/api/groups/\(id)",
+            authenticated: true
+        )
+    }
+
+    static func uploadGroupAvatar(
+        _ id: Int, data: Data
+    ) async throws -> [String: Any] {
+        let path = "/api/groups/\(id)/avatar"
+        let boundary = "R2TBoundary-\(UUID().uuidString)"
+        let url = baseURL.appendingPathComponent(String(path.dropFirst()))
+
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.timeoutInterval = 60
+        req.setValue("application/json", forHTTPHeaderField: "Accept")
+        req.setValue(
+            "multipart/form-data; boundary=\(boundary)",
+            forHTTPHeaderField: "Content-Type"
+        )
+
+        guard let token = loadToken(), !token.isEmpty else {
+            throw APIError.server("Sessiya bitib. Yenidən daxil ol.")
+        }
+        req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+
+        var body = Data()
+        body.append(Data("--\(boundary)\r\n".utf8))
+        body.append(Data(
+            "Content-Disposition: form-data; name=\"image\"; filename=\"group-\(id).jpg\"\r\n".utf8
+        ))
+        body.append(Data("Content-Type: image/jpeg\r\n\r\n".utf8))
+        body.append(data)
+        body.append(Data("\r\n--\(boundary)--\r\n".utf8))
+        req.httpBody = body
+
+        let (responseData, response) = try await URLSession.shared.data(for: req)
+        guard let http = response as? HTTPURLResponse else {
+            throw APIError.invalidResponse
+        }
+
+        let json = (try? JSONSerialization.jsonObject(with: responseData))
+            as? [String: Any] ?? [:]
+
+        guard (200..<400).contains(http.statusCode) else {
+            throw APIError.server(
+                json["error"] as? String
+                    ?? "Qrup şəkli yüklənmədi (HTTP \(http.statusCode))"
+            )
+        }
+        return json
+    }
+
     // Qeydiyyat və Google autentifikasiyası
     static func register(
         email: String,
