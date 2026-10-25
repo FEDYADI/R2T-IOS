@@ -39,6 +39,7 @@ jobs:
                 - package: GoogleSignIn
                   product: GoogleSignIn
               info:
+                path: R2T/Info.plist
                 properties:
                   GIDClientID: "604284205800-k5bh53v3bi25oa188rdept7gnoteacs4.apps.googleusercontent.com"
                   GIDServerClientID: "604284205800-50t8gftd0gjanq5rf43cm65upst539oc.apps.googleusercontent.com"
