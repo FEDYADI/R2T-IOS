@@ -1327,26 +1327,64 @@ struct ContentView: View {
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 12) {
                             ForEach(Array(activeGroupMessages.enumerated()), id: \.offset) { index, message in
-                                VStack(alignment: .leading, spacing: 5) {
-                                    Text(message["name"] as? String
-                                         ?? message["username"] as? String
-                                         ?? "İstifadəçi")
-                                        .font(.caption.bold())
-                                        .foregroundStyle(neonBlue)
+    let senderName = message["name"] as? String
+        ?? message["username"] as? String
+        ?? "İstifadəçi"
+    let senderAvatar = message["avatar"] as? String
+    let senderID = (message["sender_id"] as? Int)
+        ?? (message["sender_id"] as? NSNumber)?.intValue
+        ?? 0
 
-                                    Text(message["message"] as? String ?? "")
-                                        .foregroundStyle(.white)
-                                        .textSelection(.enabled)
+    HStack(alignment: .top, spacing: 10) {
+        Button {
+            openOtherProfile(senderID)
+        } label: {
+            Group {
+                if let senderAvatar, !senderAvatar.isEmpty {
+                    profileImageURL(senderAvatar)
+                        .frame(width: 42, height: 42)
+                        .clipShape(Circle())
+                } else {
+                    ZStack {
+                        Circle().fill(neonBlue.opacity(0.18))
+                        Image(systemName: "person.fill")
+                            .foregroundStyle(neonBlue)
+                    }
+                    .frame(width: 42, height: 42)
+                }
+            }
+            .overlay(Circle().stroke(neonBlue.opacity(0.35), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .disabled(senderID <= 0)
 
-                                    Text(message["created_at"] as? String ?? "")
-                                        .font(.system(size: 10))
-                                        .foregroundStyle(.white.opacity(0.45))
-                                }
-                                .padding(12)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .background(panel)
-                                .clipShape(RoundedRectangle(cornerRadius: 14))
-                                .id(index)
+        VStack(alignment: .leading, spacing: 5) {
+            Button {
+                openOtherProfile(senderID)
+            } label: {
+                Text(senderName)
+                    .font(.caption.bold())
+                    .foregroundStyle(neonBlue)
+            }
+            .buttonStyle(.plain)
+            .disabled(senderID <= 0)
+
+            Text(message["message"] as? String ?? "")
+                .foregroundStyle(.white)
+                .textSelection(.enabled)
+
+            Text(message["created_at"] as? String ?? "")
+                .font(.system(size: 10))
+                .foregroundStyle(.white.opacity(0.45))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    .padding(12)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .background(panel)
+    .clipShape(RoundedRectangle(cornerRadius: 14))
+    .id(index)
+}
                             }
                         }
                         .padding()
