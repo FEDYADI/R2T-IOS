@@ -2335,15 +2335,20 @@ struct ContentView: View {
                         }
 
                     settingsInfoRow(localization.text("appearance"), value: localization.text("dark_mode"), icon: "moon.stars")
-                    Picker(selection: Binding(
-                        get: { localization.language },
-                        set: { localization.setLanguage($0) }
-                    )) {
-                        ForEach(R2TLanguage.allCases) { language in
-                            Text(language.title).tag(language)
+                    Button {
+                        if let url = URL(string: UIApplication.openSettingsURLString) {
+                            UIApplication.shared.open(url)
                         }
                     } label: {
-                        Label(localization.text("language"), systemImage: "globe")
+                        HStack {
+                            Label(localization.text("language"), systemImage: "globe")
+                            Spacer()
+                            Text(localization.language.title)
+                                .foregroundStyle(.secondary)
+                            Image(systemName: "chevron.right")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
                     }
                     .tint(neonBlue)
                 }
