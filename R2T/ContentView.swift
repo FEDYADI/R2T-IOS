@@ -367,7 +367,7 @@ struct ContentView: View {
                             }
                             logout()
                         } label: {
-                            Label("Hesabdan çıxış", systemImage: "rectangle.portrait.and.arrow.right")
+                            Label(localization.text("logout"), systemImage: "rectangle.portrait.and.arrow.right")
                                 .font(.system(size: 16, weight: .semibold))
                                 .foregroundStyle(.red)
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -455,7 +455,7 @@ struct ContentView: View {
                     Circle().fill(neonBlue.opacity(0.18)).frame(width: 39, height: 39)
                     Image(systemName: "person.fill").foregroundStyle(neonBlue)
                 }
-                TextField("Nə düşünürsən?", text: $postText, axis: .vertical)
+                TextField(localization.text("post_placeholder"), text: $postText, axis: .vertical)
                     .lineLimit(1...4)
                     .padding(12)
                     .background(panel)
@@ -492,10 +492,10 @@ struct ContentView: View {
                     Image(systemName: "text.bubble")
                         .font(.system(size: 40))
                         .foregroundStyle(neonBlue)
-                    Text("Hələ paylaşım yoxdur")
+                    Text(localization.text("no_posts"))
                         .font(.headline)
                         .padding(.top, 8)
-                    Text("İlk postu sən paylaş!")
+                    Text(localization.text("first_post"))
                         .font(.subheadline)
                         .foregroundStyle(.white.opacity(0.6))
                 }
@@ -595,12 +595,12 @@ struct ContentView: View {
                 Spacer()
                 Menu {
                     ShareLink(item: "https://share.r2t.lat/p/\(id)") {
-                        Label("Paylaş", systemImage: "square.and.arrow.up")
+                        Label(localization.text("share"), systemImage: "square.and.arrow.up")
                     }
                     Button {
                         UIPasteboard.general.string = "https://share.r2t.lat/p/\(id)"
                     } label: {
-                        Label("Linki kopyala", systemImage: "link")
+                        Label(localization.text("copy_link"), systemImage: "link")
                     }
                 } label: {
                     Image(systemName: "ellipsis")
@@ -649,12 +649,12 @@ struct ContentView: View {
 
     private func commentsSheet(post: [String: Any]) -> some View {
         VStack(spacing: 12) {
-            Text("Şərhlər")
+            Text(localization.text("comments"))
                 .font(.title2.bold())
                 .padding(.top, 18)
 
             if comments.isEmpty {
-                Text("Hələ şərh yoxdur")
+                Text(localization.text("no_comments"))
                     .foregroundStyle(.white.opacity(0.55))
             }
 
@@ -678,7 +678,7 @@ struct ContentView: View {
             }
 
             HStack {
-                TextField("Şərh yaz…", text: $commentText, axis: .vertical)
+                TextField(localization.text("write_comment"), text: $commentText, axis: .vertical)
                     .lineLimit(1...3)
                     .padding(12)
                     .background(panel)
@@ -793,7 +793,7 @@ struct ContentView: View {
                         .foregroundStyle(neonBlue)
                     HStack(spacing: 5) {
                         Circle().fill(.green).frame(width: 7, height: 7)
-                        Text("Ümumi söhbət")
+                        Text(localization.text("public_chat"))
                             .font(.caption)
                             .foregroundStyle(.white.opacity(0.65))
                     }
@@ -808,7 +808,7 @@ struct ContentView: View {
                         .font(.system(size: 27))
                         .foregroundStyle(neonBlue)
                 }
-                .accessibilityLabel("Profil")
+                .accessibilityLabel(localization.text("profile"))
             }
             .padding(.horizontal, 17)
             .padding(.vertical, 12)
@@ -819,9 +819,9 @@ struct ContentView: View {
 
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Hamı ilə danış 💙")
+                    Text(localization.text("talk_everyone"))
                         .font(.system(size: 19, weight: .bold))
-                    Text("R2T icmasının ümumi söhbəti")
+                    Text(localization.text("community_chat"))
                         .font(.caption)
                         .foregroundStyle(.white.opacity(0.55))
                 }
@@ -835,7 +835,7 @@ struct ContentView: View {
                         .background(panel)
                         .clipShape(Circle())
                 }
-                .accessibilityLabel("Mesajları yenilə")
+                .accessibilityLabel(localization.text("refresh_messages"))
             }
             .padding(.horizontal, 17)
             .padding(.vertical, 13)
@@ -858,10 +858,10 @@ struct ContentView: View {
                 Image(systemName: "bubble.left.and.bubble.right")
                     .font(.system(size: 43))
                     .foregroundStyle(neonBlue.opacity(0.8))
-                Text("Hələ mesaj yoxdur")
+                Text(localization.text("no_messages"))
                     .font(.headline)
                     .padding(.top, 8)
-                Text("İlk mesajı sən göndər!")
+                Text(localization.text("first_message"))
                     .font(.subheadline)
                     .foregroundStyle(.white.opacity(0.55))
                     .padding(.top, 2)
@@ -892,7 +892,7 @@ struct ContentView: View {
             }
 
             HStack(alignment: .bottom, spacing: 10) {
-                TextField("Mesajını yaz…", text: $messageText, axis: .vertical)
+                TextField(localization.text("write_message"), text: $messageText, axis: .vertical)
                     .lineLimit(1...5)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 12)
@@ -921,7 +921,7 @@ struct ContentView: View {
                     .clipShape(Circle())
                 }
                 .disabled(sending || messageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                .accessibilityLabel("Mesaj göndər")
+                .accessibilityLabel(localization.text("send_message"))
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
@@ -972,7 +972,7 @@ struct ContentView: View {
             }
             .buttonStyle(.plain)
             .disabled(senderID <= 0)
-            .accessibilityLabel("\(name) profilini aç")
+            .accessibilityLabel(localization.text("open_user_profile").replacingOccurrences(of: "%@", with: name))
 
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 5) {
@@ -1027,7 +1027,7 @@ struct ContentView: View {
                     Text(localization.text("groups"))
                         .font(.system(size: 27, weight: .bold))
                         .foregroundStyle(.white)
-                    Text("Birlikdə söhbət edin 💙")
+                    Text(localization.text("chat_together"))
                         .font(.subheadline)
                         .foregroundStyle(.white.opacity(0.6))
                 }
@@ -1064,7 +1064,7 @@ struct ContentView: View {
                     inviteCode = ""
                     showJoinGroup = true
                 } label: {
-                    Label("Dəvət kodu ilə qoşul", systemImage: "link")
+                    Label(localization.text("join_with_invite"), systemImage: "link")
                         .font(.system(size: 13, weight: .semibold))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 13)
@@ -1092,14 +1092,14 @@ struct ContentView: View {
                     .font(.system(size: 44))
                     .foregroundStyle(neonBlue)
                     .padding(.bottom, 8)
-                Text("Hələ qrup yoxdur")
+                Text(localization.text("no_groups"))
                     .font(.system(size: 20, weight: .bold))
-                Text("Yeni qrup yarat və ya dəvət kodu ilə qoşul.")
+                Text(localization.text("create_or_join_group"))
                     .font(.subheadline)
                     .foregroundStyle(.white.opacity(0.6))
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 28)
-                Button("İlk qrupunu yarat") {
+                Button(localization.text("create_first_group")) {
                     newGroupName = ""
                     newGroupDescription = ""
                     showCreateGroup = true
@@ -1129,7 +1129,7 @@ struct ContentView: View {
                                         .font(.system(size: 16, weight: .bold))
                                         .foregroundStyle(.white)
                                         .lineLimit(1)
-                                    Text("\(group["member_count"] as? Int ?? 1) üzv")
+                                    Text("\(group["member_count"] as? Int ?? 1) " + localization.text("members"))
                                         .font(.caption)
                                         .foregroundStyle(.white.opacity(0.6))
                                     let preview = (group["last_message_text"] as? String ?? "")
@@ -1166,10 +1166,10 @@ struct ContentView: View {
         .sheet(isPresented: $showCreateGroup) {
             NavigationView {
                 Form {
-                    Section("Qrup məlumatları") {
-                        TextField("Qrupun adı", text: $newGroupName)
+                    Section(localization.text("group_settings")) {
+                        TextField(localization.text("group_name"), text: $newGroupName)
                             .textInputAutocapitalization(.sentences)
-                        TextField("Təsvir (istəyə bağlı)", text: $newGroupDescription, axis: .vertical)
+                        TextField(localization.text("group_description"), text: $newGroupDescription, axis: .vertical)
                             .lineLimit(2...4)
                     }
                     if !groupActionError.isEmpty {
@@ -1184,7 +1184,7 @@ struct ContentView: View {
                                 if groupActionBusy {
                                     ProgressView()
                                 } else {
-                                    Text("Qrup yarat").fontWeight(.bold)
+                                    Text(localization.text("create_group")).fontWeight(.bold)
                                 }
                                 Spacer()
                             }
@@ -1192,7 +1192,7 @@ struct ContentView: View {
                         .disabled(groupActionBusy || newGroupName.trimmingCharacters(in: .whitespacesAndNewlines).count < 2)
                     }
                 }
-                .navigationTitle("Yeni qrup")
+                .navigationTitle(localization.text("new_group"))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
@@ -1205,8 +1205,8 @@ struct ContentView: View {
         .sheet(isPresented: $showJoinGroup) {
             NavigationView {
                 Form {
-                    Section("Dəvət kodu") {
-                        TextField("Dəvət kodunu daxil et", text: $inviteCode)
+                    Section(localization.text("invite_code")) {
+                        TextField(localization.text("enter_invite_code"), text: $inviteCode)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                     }
@@ -1222,7 +1222,7 @@ struct ContentView: View {
                                 if groupActionBusy {
                                     ProgressView()
                                 } else {
-                                    Text("Qrupa qoşul").fontWeight(.bold)
+                                    Text(localization.text("join_group")).fontWeight(.bold)
                                 }
                                 Spacer()
                             }
@@ -1230,7 +1230,7 @@ struct ContentView: View {
                         .disabled(groupActionBusy || inviteCode.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
                 }
-                .navigationTitle("Qrupa qoşul")
+                .navigationTitle(localization.text("join_group"))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
@@ -1430,7 +1430,7 @@ struct ContentView: View {
                 }
 
                 HStack(spacing: 10) {
-                    TextField("Mesaj yaz...", text: $groupChatText, axis: .vertical)
+                    TextField(localization.text("write_message"), text: $groupChatText, axis: .vertical)
                         .lineLimit(1...4)
                         .padding(12)
                         .background(panel)
@@ -1488,7 +1488,7 @@ struct ContentView: View {
                                 Text(activeGroup?["name"] as? String ?? "Qrup")
                                     .font(.system(size: 14, weight: .bold))
                                     .lineLimit(1)
-                                Text("\(activeGroupMembers.count) üzv")
+                                Text("\(activeGroupMembers.count) " + localization.text("members"))
                                     .font(.system(size: 10))
                                     .foregroundStyle(.secondary)
                             }
@@ -1501,19 +1501,19 @@ struct ContentView: View {
                         Button {
                             showGroupProfile = true
                         } label: {
-                            Label("Qrup profili və üzvlər", systemImage: "person.3")
+                            Label(localization.text("group_profile"), systemImage: "person.3")
                         }
 
                         Button {
                             showGroupSettings = true
                         } label: {
-                            Label("Qrup parametrləri", systemImage: "gearshape")
+                            Label(localization.text("group_settings"), systemImage: "gearshape")
                         }
 
                         Button {
                             Task { await reloadGroupChat() }
                         } label: {
-                            Label("Yenilə", systemImage: "arrow.clockwise")
+                            Label(localization.text("refresh"), systemImage: "arrow.clockwise")
                         }
                     } label: {
                         Image(systemName: "ellipsis.circle")
@@ -1555,7 +1555,7 @@ struct ContentView: View {
 
                     Text(activeGroup?["name"] as? String ?? "Qrup")
                         .font(.system(size: 23, weight: .bold))
-                    Text("\(activeGroupMembers.count) üzv")
+                    Text("\(activeGroupMembers.count) " + localization.text("members"))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
 
@@ -1564,7 +1564,7 @@ struct ContentView: View {
                             selection: $selectedGroupAvatarItem,
                             matching: .images
                         ) {
-                            Label("Qrup şəklini dəyiş", systemImage: "camera")
+                            Label(localization.text("cover_select"), systemImage: "camera")
                                 .frame(maxWidth: .infinity)
                                 .padding(12)
                                 .background(neonBlue.opacity(0.15))
@@ -1592,7 +1592,7 @@ struct ContentView: View {
                         Button {
                             Task { await renewActiveGroupInvite() }
                         } label: {
-                            Label("Dəvət linkini yenilə", systemImage: "arrow.clockwise")
+                            Label(localization.text("refresh_invite_link"), systemImage: "arrow.clockwise")
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.bordered)
@@ -1602,7 +1602,7 @@ struct ContentView: View {
                     if let link = activeGroup?["invite_link"] as? String,
                        !link.isEmpty {
                         VStack(alignment: .leading, spacing: 10) {
-                            Text("Dəvət linki")
+                            Text(localization.text("invite_code"))
                                 .font(.headline)
                             Text(link)
                                 .font(.footnote)
@@ -1611,7 +1611,7 @@ struct ContentView: View {
                                 UIPasteboard.general.string = link
                                 groupProfileError = "Dəvət linki köçürüldü."
                             } label: {
-                                Label("Linki köçür", systemImage: "doc.on.doc")
+                                Label(localization.text("copy_link"), systemImage: "doc.on.doc")
                             }
                             .buttonStyle(.borderedProminent)
                             .tint(neonBlue)
@@ -1623,7 +1623,7 @@ struct ContentView: View {
                     }
 
                     VStack(alignment: .leading, spacing: 12) {
-                        Text("Üzvlər")
+                        Text(localization.text("members"))
                             .font(.headline)
 
                         ForEach(Array(activeGroupMembers.enumerated()), id: \.offset) { _, member in
@@ -1670,7 +1670,7 @@ struct ContentView: View {
                                             Button {
                                                 Task { await promoteActiveGroupMember(memberId) }
                                             } label: {
-                                                Label("Admin et", systemImage: "person.badge.key")
+                                                Label(localization.text("make_admin"), systemImage: "person.badge.key")
                                             }
                                         }
 
@@ -1681,10 +1681,10 @@ struct ContentView: View {
                                                 pendingGroupMemberName =
                                                     member["name"] as? String
                                                     ?? member["username"] as? String
-                                                    ?? "bu üzv"
+                                                    ?? localization.text("this_member")
                                                 showRemoveGroupMemberConfirmation = true
                                             } label: {
-                                                Label("Qrupdan çıxar", systemImage: "person.crop.circle.badge.minus")
+                                                Label(localization.text("remove"), systemImage: "person.crop.circle.badge.minus")
                                             }
                                         }
                                     } label: {
@@ -1709,7 +1709,7 @@ struct ContentView: View {
                         Button(role: .destructive) {
                             showDeleteGroupConfirmation = true
                         } label: {
-                            Label("Qrupu sil", systemImage: "trash")
+                            Label(localization.text("delete_group"), systemImage: "trash")
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         .disabled(groupDestructiveActionBusy)
@@ -1717,7 +1717,7 @@ struct ContentView: View {
                         Button(role: .destructive) {
                             showLeaveGroupConfirmation = true
                         } label: {
-                            Label("Qrupdan çıx", systemImage: "rectangle.portrait.and.arrow.right")
+                            Label(localization.text("leave_group"), systemImage: "rectangle.portrait.and.arrow.right")
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         .disabled(groupDestructiveActionBusy)
@@ -1744,7 +1744,7 @@ struct ContentView: View {
                 .padding(.bottom, 24)
             }
             .background(background.ignoresSafeArea())
-            .navigationTitle("Qrup profili")
+            .navigationTitle(localization.text("group_profile"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
@@ -1752,35 +1752,35 @@ struct ContentView: View {
                 }
             }
 
-            .alert("Üzvü qrupdan çıxar?", isPresented: $showRemoveGroupMemberConfirmation) {
-                Button("Ləğv et", role: .cancel) {
+            .alert(localization.text("remove_member_title"), isPresented: $showRemoveGroupMemberConfirmation) {
+                Button(localization.text("cancel"), role: .cancel) {
                     pendingGroupMemberId = nil
                 }
-                Button("Çıxar", role: .destructive) {
+                Button(localization.text("remove"), role: .destructive) {
                     if let id = pendingGroupMemberId {
                         Task { await removeActiveGroupMember(id) }
                     }
                 }
             } message: {
-                Text("\(pendingGroupMemberName) qrupdan çıxarılacaq.")
+                Text(localization.text("remove_member_message").replacingOccurrences(of: "%@", with: pendingGroupMemberName))
             }
         }
 
-        .alert("Qrupdan çıxmaq istəyirsən?", isPresented: $showLeaveGroupConfirmation) {
-            Button("Ləğv et", role: .cancel) {}
-            Button("Qrupdan çıx", role: .destructive) {
+        .alert(localization.text("leave_group_title"), isPresented: $showLeaveGroupConfirmation) {
+            Button(localization.text("cancel"), role: .cancel) {}
+            Button(localization.text("leave_group"), role: .destructive) {
                 Task { await leaveActiveGroup() }
             }
         } message: {
-            Text("Bu qrupun üzvlüyündən çıxacaqsan.")
+            Text(localization.text("leave_group_message"))
         }
-        .alert("Qrupu silmək istəyirsən?", isPresented: $showDeleteGroupConfirmation) {
-            Button("Ləğv et", role: .cancel) {}
-            Button("Qrupu sil", role: .destructive) {
+        .alert(localization.text("delete_group_title"), isPresented: $showDeleteGroupConfirmation) {
+            Button(localization.text("cancel"), role: .cancel) {}
+            Button(localization.text("delete_group"), role: .destructive) {
                 Task { await deleteActiveGroup() }
             }
         } message: {
-            Text("Qrup və onun mesajları silinə bilər. Bu əməliyyat geri qaytarılmaya bilər.")
+            Text(localization.text("delete_group_message"))
         }
         .preferredColorScheme(.dark)
     }
@@ -1788,8 +1788,8 @@ struct ContentView: View {
     private var groupSettingsSheet: some View {
         NavigationView {
             Form {
-                Section("Qrup məlumatları") {
-                    TextField("Qrupun adı", text: $groupSettingsName)
+                Section(localization.text("group_settings")) {
+                    TextField(localization.text("group_name"), text: $groupSettingsName)
                         .disabled((activeGroup?["role"] as? String) != "owner")
 
                     Toggle(
@@ -1799,9 +1799,9 @@ struct ContentView: View {
                     .disabled((activeGroup?["role"] as? String) != "owner")
 
                     Picker("Zəng icazəsi", selection: $groupSettingsCallPermission) {
-                        Text("Hamı").tag("everyone")
-                        Text("Yalnız adminlər").tag("admins")
-                        Text("Bağlı").tag("disabled")
+                        Text(localization.text("everyone")).tag("everyone")
+                        Text(localization.text("admins_only")).tag("admins")
+                        Text(localization.text("disabled")).tag("disabled")
                     }
                     .disabled(
                         !["owner", "admin"].contains(activeGroup?["role"] as? String ?? "member")
@@ -1824,7 +1824,7 @@ struct ContentView: View {
                             if groupSettingsBusy {
                                 ProgressView()
                             } else {
-                                Text("Parametrləri yadda saxla")
+                                Text(localization.text("save_settings"))
                                     .fontWeight(.bold)
                             }
                             Spacer()
@@ -1833,11 +1833,11 @@ struct ContentView: View {
                     .disabled(groupSettingsBusy)
                 }
             }
-            .navigationTitle("Qrup parametrləri")
+            .navigationTitle(localization.text("group_settings"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
-                    Button("Ləğv et") { showGroupSettings = false }
+                    Button(localization.text("cancel")) { showGroupSettings = false }
                 }
             }
             .onAppear {
@@ -2053,11 +2053,11 @@ struct ContentView: View {
                 .foregroundStyle(neonBlue)
             Text(localization.text("chats"))
                 .font(.title2.bold())
-            Text("Şəxsi söhbətlər növbəti mərhələdə qoşulacaq.")
+            Text(localization.text("private_chat_coming_soon"))
                 .font(.subheadline)
                 .foregroundStyle(.white.opacity(0.6))
                 .multilineTextAlignment(.center)
-            Button("Ümumi söhbətə keç") {
+            Button(localization.text("go_to_public_chat")) {
                 selectedTab = 0
             }
             .buttonStyle(.borderedProminent)
@@ -2174,7 +2174,7 @@ struct ContentView: View {
 
                         if let created = currentUser["created_at"] as? String,
                            !created.isEmpty {
-                            Label("Hesab yaradılıb · \(profileDate(created))",
+                            Label(localization.text("account_created") + " · \(profileDate(created))",
                                   systemImage: "calendar")
                                 .font(.system(size: 12))
                                 .foregroundStyle(.white.opacity(0.55))
@@ -2200,7 +2200,7 @@ struct ContentView: View {
                     editBio = currentUser["bio"] as? String ?? ""
                     showEditProfile = true
                 } label: {
-                    Text("Profili redaktə et")
+                    Text(localization.text("edit_profile"))
                         .font(.system(size: 14, weight: .semibold))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
@@ -2236,7 +2236,7 @@ struct ContentView: View {
 
                 VStack(alignment: .leading, spacing: 14) {
                     HStack {
-                        Text("Profil paylaşımları")
+                        Text(localization.text("profile_posts"))
                             .font(.system(size: 19, weight: .bold))
                         Spacer()
                         Button {
@@ -2265,7 +2265,7 @@ struct ContentView: View {
                         Text(myProfilePostsError)
                             .font(.footnote)
                             .foregroundStyle(.red)
-                        Button("Yenidən yoxla") {
+                        Button(localization.text("retry")) {
                             Task { await loadMyProfilePosts() }
                         }
                         .foregroundStyle(neonBlue)
@@ -2311,7 +2311,7 @@ struct ContentView: View {
     private var settingsView: some View {
         NavigationStack {
             List {
-                Section("Hesab") {
+                Section(localization.text("account")) {
                     settingsInfoRow(
                         "İstifadəçi adı",
                         value: "@\((currentUser["username"] as? String) ?? "user")",
@@ -2479,12 +2479,12 @@ struct ContentView: View {
                 Spacer()
                 Menu {
                     ShareLink(item: "https://share.r2t.lat/p/\(id)") {
-                        Label("Paylaş", systemImage: "square.and.arrow.up")
+                        Label(localization.text("share"), systemImage: "square.and.arrow.up")
                     }
                     Button {
                         UIPasteboard.general.string = "https://share.r2t.lat/p/\(id)"
                     } label: {
-                        Label("Linki kopyala", systemImage: "link")
+                        Label(localization.text("copy_link"), systemImage: "link")
                     }
                 } label: {
                     Image(systemName: "ellipsis")
@@ -2570,7 +2570,7 @@ struct ContentView: View {
                     VStack(spacing: 12) {
                         Text(otherProfileError)
                             .foregroundStyle(.white.opacity(0.75))
-                        Button("Yenidən yoxla") {
+                        Button(localization.text("retry")) {
                             Task { await loadOtherProfile(otherProfileID) }
                         }
                         .buttonStyle(.borderedProminent)
@@ -2652,12 +2652,12 @@ struct ContentView: View {
                             .disabled(otherProfileBusy)
                         }
 
-                        Text("Paylaşımlar")
+                        Text(localization.text("posts"))
                             .font(.title3.bold())
                             .padding(.top, 8)
 
                         if otherProfilePosts.isEmpty {
-                            Text("Hələ paylaşım yoxdur.")
+                            Text(localization.text("no_posts"))
                                 .foregroundStyle(.white.opacity(0.55))
                         } else {
                             ForEach(Array(otherProfilePosts.enumerated()), id: \.offset) { _, post in
@@ -2680,7 +2680,7 @@ struct ContentView: View {
                         }
 
                         if !otherProfileReposts.isEmpty {
-                            Text("Repostlar")
+                            Text(localization.text("reposts"))
                                 .font(.title3.bold())
                                 .padding(.top, 8)
                             ForEach(Array(otherProfileReposts.enumerated()), id: \.offset) { _, post in
@@ -2696,7 +2696,7 @@ struct ContentView: View {
                 }
             }
             .background(background)
-            .navigationTitle("Profil")
+            .navigationTitle(localization.text("profile"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -2776,22 +2776,22 @@ struct ContentView: View {
     private var editProfileSheet: some View {
         NavigationStack {
             Form {
-                Section("Profil şəkilləri") {
+                Section(localization.text("profile_images")) {
                     PhotosPicker(selection: $selectedAvatarItem, matching: .images) {
-                        Label("Avatar seç", systemImage: "person.crop.circle")
+                        Label(localization.text("avatar_select"), systemImage: "person.crop.circle")
                     }
                     PhotosPicker(selection: $selectedCoverItem, matching: .images) {
-                        Label("Cover seç", systemImage: "photo")
+                        Label(localization.text("cover_select"), systemImage: "photo")
                     }
-                    Text("Şəkil seçdikdən sonra saxla düyməsinə bas.")
+                    Text(localization.text("save_after_image"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
 
-                Section("Məlumatlar") {
-                    TextField("Ad", text: $editName)
+                Section(localization.text("information")) {
+                    TextField(localization.text("name"), text: $editName)
                         .textInputAutocapitalization(.words)
-                    TextField("İstifadəçi adı", text: $editUsername)
+                    TextField(localization.text("username"), text: $editUsername)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                     TextEditor(text: $editBio)
@@ -2810,11 +2810,11 @@ struct ContentView: View {
             }
             .scrollContentBackground(.hidden)
             .background(background)
-            .navigationTitle("Profili redaktə et")
+            .navigationTitle(localization.text("edit_profile"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Ləğv et") {
+                    Button(localization.text("cancel")) {
                         showEditProfile = false
                     }
                 }
