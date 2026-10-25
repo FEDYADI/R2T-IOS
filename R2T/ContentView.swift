@@ -1333,6 +1333,8 @@ struct ContentView: View {
     let senderAvatar = message["avatar"] as? String
     let senderID = (message["sender_id"] as? Int)
         ?? (message["sender_id"] as? NSNumber)?.intValue
+        ?? (message["user_id"] as? Int)
+        ?? (message["user_id"] as? NSNumber)?.intValue
         ?? 0
 
     HStack(alignment: .top, spacing: 10) {
