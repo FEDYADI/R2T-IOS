@@ -354,10 +354,10 @@ struct ContentView: View {
                             .fill(.white.opacity(0.1))
                             .frame(height: 1)
 
-                        sideMenuItem("house.fill", title: "Ana səhifə", tab: 0)
-                        sideMenuItem("bubble.left.and.bubble.right.fill", title: "Söhbətlər", tab: 1)
-                        sideMenuItem("person.3.fill", title: "Qruplar", tab: 2)
-                        sideMenuItem("person.crop.circle.fill", title: "Profil", tab: 3)
+                        sideMenuItem("house.fill", title: localization.text("menu_home"), tab: 0)
+                        sideMenuItem("bubble.left.and.bubble.right.fill", title: localization.text("menu_chats"), tab: 1)
+                        sideMenuItem("person.3.fill", title: localization.text("menu_groups"), tab: 2)
+                        sideMenuItem("person.crop.circle.fill", title: localization.text("menu_profile"), tab: 3)
 
                         Spacer()
 
@@ -487,7 +487,7 @@ struct ContentView: View {
             if posts.isEmpty {
                 Spacer()
                 if chatLoading {
-                    ProgressView("Paylaşımlar yüklənir…").tint(neonBlue)
+                    ProgressView(localization.text("loading_posts")).tint(neonBlue)
                 } else {
                     Image(systemName: "text.bubble")
                         .font(.system(size: 40))
@@ -1083,7 +1083,7 @@ struct ContentView: View {
 
             if groupsLoading && groups.isEmpty {
                 Spacer()
-                ProgressView("Qruplar yüklənir…")
+                ProgressView(localization.text("loading_groups"))
                     .tint(neonBlue)
                 Spacer()
             } else if groups.isEmpty {
@@ -1315,7 +1315,7 @@ struct ContentView: View {
         NavigationView {
             VStack(spacing: 0) {
                 if !activeGroupMembers.isEmpty {
-                    DisclosureGroup("Üzvlər (\(activeGroupMembers.count))") {
+                    DisclosureGroup(localization.text("members") + " (\(activeGroupMembers.count))") {
                         ForEach(Array(activeGroupMembers.enumerated()), id: \.offset) { _, member in
                             HStack(spacing: 10) {
                                 Image(systemName: "person.crop.circle.fill")
@@ -1327,8 +1327,8 @@ struct ContentView: View {
                                          ?? member["username"] as? String
                                          ?? "İstifadəçi")
                                     if let role = member["role"] as? String {
-                                        Text(role == "owner" ? "Qrup sahibi" :
-                                             role == "admin" ? "Admin" : "Üzv")
+                                        Text(role == "owner" ? localization.text("group_owner") :
+                                             role == "admin" ? "Admin" : localization.text("group_member"))
                                             .font(.caption)
                                             .foregroundStyle(.white.opacity(0.6))
                                     }
@@ -1646,9 +1646,9 @@ struct ContentView: View {
                                         .font(.system(size: 15, weight: .semibold))
                                     Text({
                                         switch member["role"] as? String ?? "member" {
-                                        case "owner": return "Qrup sahibi"
+                                        case "owner": return localization.text("group_owner")
                                         case "admin": return "Admin"
-                                        default: return "Üzv"
+                                        default: return localization.text("group_member")
                                         }
                                     }())
                                     .font(.caption)
@@ -1793,12 +1793,12 @@ struct ContentView: View {
                         .disabled((activeGroup?["role"] as? String) != "owner")
 
                     Toggle(
-                        "Üzvlər mesaj yaza bilsin",
+                        localization.text("members_can_message"),
                         isOn: $groupSettingsMessagesEnabled
                     )
                     .disabled((activeGroup?["role"] as? String) != "owner")
 
-                    Picker("Zəng icazəsi", selection: $groupSettingsCallPermission) {
+                    Picker(localization.text("call_permission"), selection: $groupSettingsCallPermission) {
                         Text(localization.text("everyone")).tag("everyone")
                         Text(localization.text("admins_only")).tag("admins")
                         Text(localization.text("disabled")).tag("disabled")
@@ -2189,7 +2189,7 @@ struct ContentView: View {
 
                 HStack(spacing: 12) {
                     profileStat("İzləyici", count: followerTotal)
-                    profileStat("İzlənilən", count: followingTotal)
+                    profileStat(localization.text("profile_following"), count: followingTotal)
                 }
                 .padding(.horizontal, 18)
                 .padding(.top, 12)
@@ -2224,9 +2224,9 @@ struct ContentView: View {
                 }
 
                 VStack(spacing: 0) {
-                    profileInfo("E-poçt", value: currentUser["email"] as? String ?? "—")
+                    profileInfo(localization.text("profile_email"), value: currentUser["email"] as? String ?? "—")
                     Divider().overlay(.white.opacity(0.08))
-                    profileInfo("İstifadəçi adı", value: currentUser["username"] as? String ?? "—")
+                    profileInfo(localization.text("profile_username"), value: currentUser["username"] as? String ?? "—")
                 }
                 .padding(.horizontal, 15)
                 .background(panel)
@@ -2252,12 +2252,12 @@ struct ContentView: View {
                     }
 
                     HStack(spacing: 10) {
-                        profilePostTab("Paylaşımlar", index: 0)
-                        profilePostTab("Təkrar paylaşımlar", index: 1)
+                        profilePostTab(localization.text("profile_tab_posts"), index: 0)
+                        profilePostTab(localization.text("profile_tab_reposts"), index: 1)
                     }
 
                     if myProfilePostsLoading {
-                        ProgressView("Paylaşımlar yüklənir…")
+                        ProgressView(localization.text("loading_posts"))
                             .tint(neonBlue)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 20)

@@ -41,6 +41,19 @@ final class R2TLocalization: ObservableObject {
     }
 
     private static let translations: [String: [String: String]] = [
+        "loading_posts": ["az": "Paylaşımlar yüklənir…", "en": "Loading posts…", "ru": "Загрузка публикаций…", "tr": "Gönderiler yükleniyor…"],
+        "profile_followers": ["az": "İzləyicilər", "en": "Followers", "ru": "Подписчики", "tr": "Takipçiler"],
+        "profile_username": ["az": "İstifadəçi adı", "en": "Username", "ru": "Имя пользователя", "tr": "Kullanıcı adı"],
+        "profile_email": ["az": "E-poçt", "en": "Email", "ru": "Эл. почта", "tr": "E-posta"],
+        "call_permission": ["az": "Zəng icazəsi", "en": "Call permission", "ru": "Разрешение на звонки", "tr": "Arama izni"],
+        "members_can_message": ["az": "Üzvlər mesaj yaza bilsin", "en": "Members can send messages", "ru": "Участники могут отправлять сообщения", "tr": "Üyeler mesaj gönderebilsin"],
+        "group_member": ["az": "Üzv", "en": "Member", "ru": "Участник", "tr": "Üye"],
+        "group_owner": ["az": "Qrup sahibi", "en": "Group owner", "ru": "Владелец группы", "tr": "Grup sahibi"],
+        "profile_following": ["az": "İzlənilənlər", "en": "Following", "ru": "Подписки", "tr": "Takip edilenler"],
+        "profile_tab_reposts": ["az": "Təkrar paylaşımlar", "en": "Reposts", "ru": "Репосты", "tr": "Yeniden paylaşımlar"],
+        "profile_tab_posts": ["az": "Paylaşımlar", "en": "Posts", "ru": "Публикации", "tr": "Gönderiler"],
+        "menu_profile": ["az": "Profil", "en": "Profile", "ru": "Профиль", "tr": "Profil"],
+        "menu_chats": ["az": "Söhbətlər", "en": "Chats", "ru": "Чаты", "tr": "Sohbetler"],
         "account_created": ["az": "Hesab yaradılıb", "en": "Account created", "ru": "Аккаунт создан", "tr": "Hesap oluşturuldu"],
         "this_member": ["az": "bu üzv", "en": "this member", "ru": "этот участник", "tr": "bu üye"],
         "delete_group_message": ["az": "Qrup və onun mesajları silinə bilər. Bu əməliyyat geri qaytarılmaya bilər.", "en": "The group and its messages may be deleted. This action may not be reversible.", "ru": "Группа и её сообщения могут быть удалены. Это действие может быть необратимым.", "tr": "Grup ve mesajları silinebilir. Bu işlem geri alınamayabilir."],
@@ -369,7 +382,7 @@ final class R2TLocalization: ObservableObject {
         "load_groups_failed": ["az": "Qrupları yükləmək olmadı: ", "en": "Could not load groups: ", "ru": "Не удалось загрузить группы: ", "tr": "Gruplar yüklenemedi: "],
         "loading": ["az": "Yüklənir...", "en": "Loading...", "ru": "Загрузка...", "tr": "Yükleniyor..."],
         "loading_chats": ["az": "Yazışmalar yüklənir...", "en": "Loading conversations...", "ru": "Загрузка переписок...", "tr": "Sohbetler yükleniyor..."],
-        "loading_groups": ["az": "Qruplar yüklənir...", "en": "Loading groups...", "ru": "Загрузка групп...", "tr": "Gruplar yükleniyor..."],
+        "loading_groups": ["az": "Qruplar yüklənir…", "en": "Loading groups…", "ru": "Загрузка групп…", "tr": "Gruplar yükleniyor…"],
         "loading_members": ["az": "Üzvlər yüklənir...", "en": "Loading members...", "ru": "Загрузка участников...", "tr": "Üyeler yükleniyor..."],
         "loading_members_text": ["az": "Üzvlər yüklənir...", "en": "Loading members...", "ru": "Загрузка участников...", "tr": "Üyeler yükleniyor..."],
         "loading_messages": ["az": "Mesajlar yüklənir...", "en": "Loading messages...", "ru": "Загрузка сообщений...", "tr": "Mesajlar yükleniyor..."],
