@@ -4,6 +4,7 @@ import PhotosUI
 import GoogleSignIn
 
 struct ContentView: View {
+    @StateObject private var localization = R2TLocalization.shared
     @State private var email = ""
     @State private var password = ""
 
@@ -2334,7 +2335,19 @@ struct ContentView: View {
                         }
 
                     settingsInfoRow("Görünüş", value: "Tünd rejim", icon: "moon.stars")
-                    settingsInfoRow("Tətbiq dili", value: "Azərbaycan dili", icon: "globe")
+                    HStack {
+                        Label(localization.text("language"), systemImage: "globe")
+                        Spacer()
+                        Picker("Language", selection: Binding(
+                            get: { localization.language },
+                            set: { localization.setLanguage($0) }
+                        )) {
+                            ForEach(R2TLanguage.allCases) { language in
+                                Text(language.title).tag(language)
+                            }
+                        }
+                        .tint(neonBlue)
+                    }
                 }
 
                 Section("Məxfilik") {
