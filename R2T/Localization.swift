@@ -20,7 +20,7 @@ final class R2TLocalization: ObservableObject {
     private let storageKey = "r2t_app_language"
     @Published private(set) var language: R2TLanguage
 
-    private func preferredSystemLanguage() -> R2TLanguage? {
+    private static func preferredSystemLanguage() -> R2TLanguage? {
         guard let code = Bundle.main.preferredLocalizations.first?
             .lowercased()
             .split(separator: "-")
@@ -33,13 +33,13 @@ final class R2TLocalization: ObservableObject {
 
     private init() {
         let saved = UserDefaults.standard.string(forKey: storageKey) ?? "en"
-        language = preferredSystemLanguage()
+        language = Self.preferredSystemLanguage()
             ?? R2TLanguage(rawValue: saved)
             ?? .en
     }
 
     func syncSystemLanguage() {
-        guard let selected = preferredSystemLanguage() else { return }
+        guard let selected = Self.preferredSystemLanguage() else { return }
         guard language != selected else { return }
 
         language = selected
