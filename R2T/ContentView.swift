@@ -1,6 +1,7 @@
 import SwiftUI
 import UIKit
 import PhotosUI
+import GoogleSignIn
 
 struct ContentView: View {
     @State private var email = ""
@@ -230,6 +231,27 @@ struct ContentView: View {
                         )
                     )
                     .clipShape(RoundedRectangle(cornerRadius: 15))
+                }
+                .disabled(isLoading)
+
+                                Button {
+                    startGoogleSignIn()
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: "g.circle.fill")
+                            .font(.system(size: 22))
+                        Text("Google ilə davam et")
+                            .fontWeight(.semibold)
+                    }
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 16)
+                    .background(panel)
+                    .clipShape(RoundedRectangle(cornerRadius: 15))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 15)
+                            .stroke(neonBlue.opacity(0.65), lineWidth: 1)
+                    }
                 }
                 .disabled(isLoading)
 
@@ -3227,6 +3249,60 @@ struct ContentView: View {
     }
 
     @MainActor
+
+    private func startGoogleSignIn() {
+        guard let scene = UIApplication.shared.connectedScenes
+            .compactMap({ $0 as? UIWindowScene })
+            .first(where: { $0.activationState == .foregroundActive }),
+              let root = scene.windows.first(where: { $0.isKeyWindow })?.rootViewController
+        else {
+            statusMessage = "Google giriş pəncərəsini açmaq mümkün olmadı."
+            return
+        }
+
+        statusMessage = ""
+        isLoading = true
+
+        GIDSignIn.sharedInstance.configuration = GIDConfiguration(
+            clientID: "604284205800-k5bh53v3bi25oa188rdept7gnoteacs4.apps.googleusercontent.com",
+            serverClientID: "604284205800-50t8gftd0gjanq5rf43cm65upst539oc.apps.googleusercontent.com"
+        )
+
+        GIDSignIn.sharedInstance.signIn(withPresenting: root) { result, error in
+            Task { @MainActor in
+                guard let result else {
+                    self.isLoading = false
+                    self.statusMessage = error?.localizedDescription
+                        ?? "Google ilə giriş tamamlanmadı."
+                    return
+                }
+
+                guard let idToken = result.user.idToken?.tokenString else {
+                    self.isLoading = false
+                    self.statusMessage = "Google ID token alınmadı."
+                    return
+                }
+
+                await self.finishGoogleLogin(idToken: idToken)
+            }
+        }
+    }
+
+    @MainActor
+    private func finishGoogleLogin(idToken: String) async {
+        defer { isLoading = false }
+
+        do {
+            _ = try await R2TAPI.googleLogin(idToken: idToken)
+            currentUser = try await R2TAPI.currentUser()
+            isLoggedIn = true
+            selectedTab = 0
+            await loadMessages()
+        } catch {
+            statusMessage = error.localizedDescription
+        }
+    }
+
     private func login() async {
         let cleanEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleanEmail.isEmpty, !password.isEmpty else {
