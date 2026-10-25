@@ -917,31 +917,63 @@ struct ContentView: View {
         let message = item["message"] as? String ?? ""
         let verified = item["verified"] as? Bool ?? false
         let created = item["created_at"] as? String ?? ""
+        let avatar = item["avatar"] as? String
+        let senderID = (item["sender_id"] as? Int)
+            ?? (item["sender_id"] as? NSNumber)?.intValue
+            ?? (item["user_id"] as? Int)
+            ?? (item["user_id"] as? NSNumber)?.intValue
+            ?? 0
 
         return HStack(alignment: .top, spacing: 10) {
-            ZStack {
-                Circle()
-                    .fill(neonBlue.opacity(0.18))
-                    .frame(width: 39, height: 39)
-                Text(String(name.prefix(1)).uppercased())
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(neonBlue)
+            Button {
+                openOtherProfile(senderID)
+            } label: {
+                Group {
+                    if let avatar, !avatar.isEmpty {
+                        profileImageURL(avatar)
+                            .frame(width: 42, height: 42)
+                            .clipShape(Circle())
+                    } else {
+                        ZStack {
+                            Circle()
+                                .fill(neonBlue.opacity(0.18))
+                            Text(String(name.prefix(1)).uppercased())
+                                .font(.system(size: 16, weight: .bold))
+                                .foregroundStyle(neonBlue)
+                        }
+                        .frame(width: 42, height: 42)
+                    }
+                }
+                .overlay(Circle().stroke(neonBlue.opacity(0.35), lineWidth: 1))
+                .contentShape(Circle())
             }
+            .buttonStyle(.plain)
+            .disabled(senderID <= 0)
+            .accessibilityLabel("\(name) profilini aç")
 
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 5) {
-                    Text(name)
-                        .font(.system(size: 14, weight: .bold))
-                        .lineLimit(1)
+                    Button {
+                        openOtherProfile(senderID)
+                    } label: {
+                        Text(name)
+                            .font(.system(size: 14, weight: .bold))
+                            .lineLimit(1)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(senderID <= 0)
+
                     if verified {
                         Image(systemName: "checkmark.seal.fill")
                             .font(.system(size: 12))
                             .foregroundStyle(neonBlue)
                     }
+
                     Text("@\(username)")
                         .font(.system(size: 11))
                         .foregroundStyle(.white.opacity(0.45))
                         .lineLimit(1)
+
                     Spacer(minLength: 0)
                 }
 
@@ -964,7 +996,6 @@ struct ContentView: View {
             Spacer(minLength: 0)
         }
     }
-
 
     private var groupsView: some View {
         VStack(spacing: 0) {
