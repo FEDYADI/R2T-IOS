@@ -3563,8 +3563,14 @@ private struct PrivateChatsView: View {
             ?? (item["last_message"] as? String)
             ?? (item["message"] as? String) ?? ""
 
+        let avatar = (item["avatar"] as? String)
+            ?? (item["avatar_url"] as? String)
+            ?? (item["profile_image"] as? String)
+            ?? (item["profileImage"] as? String)
+            ?? (item["photo"] as? String)
+
         return HStack(spacing: 12) {
-            profileImageURL(item["avatar"] as? String)
+            profileImageURL(avatar)
                 .frame(width: 48, height: 48)
                 .clipShape(Circle())
                 .overlay(Circle().stroke(neonBlue.opacity(0.35), lineWidth: 1))
@@ -3661,7 +3667,13 @@ private struct PrivateChatDetailView: View {
     }
 
     private var userAvatar: String? {
-        user["avatar"] as? String
+        for key in ["avatar", "avatar_url", "profile_image", "profileImage", "photo"] {
+            if let value = user[key] as? String,
+               !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                return value
+            }
+        }
+        return nil
     }
 
     var body: some View {
@@ -3735,9 +3747,8 @@ private struct PrivateChatDetailView: View {
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     HStack(spacing: 8) {
-                        profileImageURL(userAvatar)
-                            .frame(width: 32, height: 32)
-                            .clipShape(Circle())
+                        chatAvatar(userAvatar, size: 32)
+                            .overlay(Circle().stroke(neonBlue.opacity(0.35), lineWidth: 1))
 
                         VStack(alignment: .leading, spacing: 2) {
                             HStack(spacing: 4) {
