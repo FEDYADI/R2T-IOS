@@ -3547,9 +3547,9 @@ private struct PrivateChatsView: View {
                     user["user_id"] = directChatUserID
                     selectedUser = user
                 }
-            } catch {
+            } catch let fetchError {
                 await MainActor.run {
-                    error = error.localizedDescription
+                    self.error = fetchError.localizedDescription
                 }
             }
         }
