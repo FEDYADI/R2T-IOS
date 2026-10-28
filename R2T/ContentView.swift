@@ -3642,6 +3642,10 @@ private struct PrivateChatDetailView: View {
             ?? (user["username"] as? String) ?? "İstifadəçi"
     }
 
+    private var userAvatar: String? {
+        user["avatar"] as? String
+    }
+
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
@@ -3668,13 +3672,13 @@ private struct PrivateChatDetailView: View {
                 } else {
                     ScrollViewReader { proxy in
                         ScrollView {
-                            LazyVStack(spacing: 10) {
+                            LazyVStack(spacing: 12) {
                                 ForEach(Array(messages.enumerated()), id: \.offset) { index, item in
                                     messageBubble(item)
                                         .id(index)
                                 }
                             }
-                            .padding(14)
+                            .padding(12)
                         }
                         .onChange(of: messages.count) { count in
                             if count > 0 {
@@ -3711,6 +3715,18 @@ private struct PrivateChatDetailView: View {
             .navigationTitle(userName)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .principal) {
+                    HStack(spacing: 8) {
+                        chatAvatar(userAvatar, size: 32)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(userName)
+                                .font(.headline)
+                            Text("Şəxsi çat")
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Bağla") { dismiss() }
                 }
@@ -3722,43 +3738,88 @@ private struct PrivateChatDetailView: View {
                     }
                 }
             }
-            .task { await loadMessages() }
+            .task {
+                await loadMessages()
+                while !Task.isCancelled {
+                    try? await Task.sleep(nanoseconds: 2_000_000_000)
+                    if Task.isCancelled { break }
+                    await loadMessages(silent: true)
+                }
+            }
         }
+    }
+
+    private func chatAvatar(_ path: String?, size: CGFloat) -> some View {
+        Group {
+            if let path, !path.isEmpty {
+                profileImageURL(path)
+            } else {
+                Image(systemName: "person.crop.circle.fill")
+                    .resizable()
+                    .foregroundStyle(.white.opacity(0.8))
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(Circle())
     }
 
     private func messageBubble(_ item: [String: Any]) -> some View {
-        let senderId = item["sender_id"] as? Int ?? 0
-        let myId = currentUser["id"] as? Int ?? -1
+        let senderId = (item["sender_id"] as? Int)
+            ?? (item["user_id"] as? Int) ?? 0
+        let myId = (currentUser["id"] as? Int)
+            ?? (currentUser["user_id"] as? Int) ?? -1
         let mine = senderId == myId
         let content = (item["message"] as? String)
             ?? (item["content"] as? String) ?? ""
+        let senderName = mine
+            ? ((currentUser["name"] as? String)
+                ?? (currentUser["username"] as? String) ?? "Mən")
+            : ((item["sender_name"] as? String)
+                ?? (item["name"] as? String)
+                ?? (item["username"] as? String) ?? userName)
+        let avatar = mine
+            ? (currentUser["avatar"] as? String)
+            : ((item["avatar"] as? String) ?? userAvatar)
 
-        return HStack {
-            if mine { Spacer(minLength: 48) }
-            Text(content)
-                .font(.system(size: 15))
-                .foregroundStyle(.white)
-                .padding(.horizontal, 13)
-                .padding(.vertical, 10)
-                .background(mine ? neonBlue.opacity(0.85) : panel)
-                .clipShape(RoundedRectangle(cornerRadius: 16))
-            if !mine { Spacer(minLength: 48) }
+        return HStack(alignment: .bottom, spacing: 8) {
+            chatAvatar(avatar, size: 32)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(senderName)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.secondary)
+
+                Text(content)
+                    .font(.system(size: 15))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 13)
+                    .padding(.vertical, 10)
+                    .background(mine ? neonBlue.opacity(0.85) : panel)
+                    .clipShape(RoundedRectangle(cornerRadius: 16))
+                    .frame(maxWidth: 270, alignment: .leading)
+            }
+            Spacer(minLength: 24)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @MainActor
-    private func loadMessages() async {
+    private func loadMessages(silent: Bool = false) async {
         guard userId > 0 else {
             error = "İstifadəçi ID-si tapılmadı."
             return
         }
-        loading = true
-        defer { loading = false }
+        if !silent { loading = true }
+        defer { if !silent { loading = false } }
+
         do {
-            messages = try await R2TAPI.privateMessages(userId)
+            let freshMessages = try await R2TAPI.privateMessages(userId)
+            messages = freshMessages
             error = ""
         } catch {
-            self.error = error.localizedDescription
+            if !silent {
+                self.error = error.localizedDescription
+            }
         }
     }
 
