@@ -475,6 +475,68 @@ enum R2TAPI {
     }
 
     // Qeydiyyat və Google autentifikasiyası
+
+    // Şəxsi çat: Android ilə eyni server API-si
+    static func privateConversations() async throws -> [[String: Any]] {
+        let result = try await request(
+            "GET", "/api/conversations", authenticated: true
+        )
+        return result["conversations"] as? [[String: Any]]
+            ?? result["messages"] as? [[String: Any]]
+            ?? []
+    }
+
+    static func privateMessages(_ userId: Int) async throws -> [[String: Any]] {
+        let result = try await request(
+            "GET", "/api/messages/\(userId)", authenticated: true
+        )
+        return result["messages"] as? [[String: Any]] ?? []
+    }
+
+    static func sendPrivateMessage(
+        receiverId: Int,
+        message: String,
+        replyToId: Int? = nil
+    ) async throws -> [String: Any] {
+        var body: [String: Any] = [
+            "receiverId": receiverId,
+            "message": message
+        ]
+        if let replyToId, replyToId > 0 {
+            body["replyToId"] = replyToId
+        }
+
+        let result = try await request(
+            "POST", "/api/messages",
+            body: body, authenticated: true
+        )
+
+        if let success = result["success"] as? Bool, !success {
+            throw APIError.server(
+                result["error"] as? String ?? "Mesaj göndərilmədi."
+            )
+        }
+        return result
+    }
+
+    static func deletePrivateMessage(_ messageId: Int) async throws {
+        _ = try await request(
+            "DELETE", "/api/messages/\(messageId)",
+            authenticated: true
+        )
+    }
+
+    static func editPrivateMessage(
+        _ messageId: Int,
+        message: String
+    ) async throws -> [String: Any] {
+        try await request(
+            "PUT", "/api/messages/\(messageId)",
+            body: ["message": message],
+            authenticated: true
+        )
+    }
+
     static func register(
         email: String,
         username: String,

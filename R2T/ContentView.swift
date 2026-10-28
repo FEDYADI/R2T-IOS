@@ -2046,26 +2046,12 @@ struct ContentView: View {
     }
 
     private var messagesPlaceholder: some View {
-        VStack(spacing: 14) {
-            Spacer()
-            Image(systemName: "bubble.left.and.bubble.right.fill")
-                .font(.system(size: 46))
-                .foregroundStyle(neonBlue)
-            Text(localization.text("chats"))
-                .font(.title2.bold())
-            Text(localization.text("private_chat_coming_soon"))
-                .font(.subheadline)
-                .foregroundStyle(.white.opacity(0.6))
-                .multilineTextAlignment(.center)
-            Button(localization.text("go_to_public_chat")) {
-                selectedTab = 0
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(.blue)
-            Spacer()
-        }
-        .padding(25)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        PrivateChatsView(
+            currentUser: currentUser,
+            background: background,
+            panel: panel,
+            neonBlue: neonBlue
+        )
     }
 
     private var profileView: some View {
@@ -3401,6 +3387,355 @@ struct ContentView: View {
         selectedTab = 0
         statusMessage = ""
         chatError = ""
+    }
+}
+
+private struct PrivateChatsView: View {
+    let currentUser: [String: Any]
+    let background: Color
+    let panel: Color
+    let neonBlue: Color
+
+    @State private var conversations: [[String: Any]] = []
+    @State private var loading = false
+    @State private var error = ""
+    @State private var search = ""
+    @State private var selectedUser: [String: Any]?
+
+    private var filtered: [[String: Any]] {
+        guard !search.isEmpty else { return conversations }
+        return conversations.filter { item in
+            let name = (item["name"] as? String)
+                ?? (item["username"] as? String) ?? ""
+            let username = item["username"] as? String ?? ""
+            let last = (item["lastMessage"] as? String)
+                ?? (item["last_message"] as? String)
+                ?? (item["message"] as? String) ?? ""
+            return name.localizedCaseInsensitiveContains(search)
+                || username.localizedCaseInsensitiveContains(search)
+                || last.localizedCaseInsensitiveContains(search)
+        }
+    }
+
+    var body: some View {
+        VStack(spacing: 12) {
+            HStack {
+                Text("Şəxsi çatlar")
+                    .font(.system(size: 27, weight: .bold))
+                Spacer()
+                Button {
+                    Task { await loadChats() }
+                } label: {
+                    Image(systemName: "arrow.clockwise")
+                        .foregroundStyle(neonBlue)
+                }
+            }
+            .padding(.horizontal, 18)
+            .padding(.top, 18)
+
+            TextField("Söhbətlərdə axtar...", text: $search)
+                .padding(13)
+                .background(panel)
+                .clipShape(RoundedRectangle(cornerRadius: 13))
+                .padding(.horizontal, 16)
+
+            if loading && conversations.isEmpty {
+                Spacer()
+                ProgressView("Söhbətlər yüklənir...")
+                Spacer()
+            } else if !error.isEmpty && conversations.isEmpty {
+                Spacer()
+                Text(error)
+                    .foregroundStyle(.red)
+                    .multilineTextAlignment(.center)
+                    .padding()
+                Button("Yenidən yoxla") {
+                    Task { await loadChats() }
+                }
+                Spacer()
+            } else if filtered.isEmpty {
+                Spacer()
+                Image(systemName: "bubble.left.and.bubble.right.fill")
+                    .font(.system(size: 42))
+                    .foregroundStyle(neonBlue)
+                Text(search.isEmpty
+                     ? "Hələ şəxsi söhbətin yoxdur"
+                     : "Nəticə tapılmadı")
+                    .font(.headline)
+                Text("Söhbətlər burada görünəcək.")
+                    .foregroundStyle(.white.opacity(0.6))
+                Spacer()
+            } else {
+                ScrollView {
+                    LazyVStack(spacing: 8) {
+                        ForEach(Array(filtered.enumerated()), id: \.offset) { _, item in
+                            Button {
+                                selectedUser = item
+                            } label: {
+                                chatRow(item)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.horizontal, 12)
+                }
+                .refreshable { await loadChats() }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(background)
+        .task { await loadChats() }
+        .sheet(item: Binding(
+            get: {
+                selectedUser.map { ChatSelection(user: $0) }
+            },
+            set: { selectedUser = $0?.user }
+        )) { selection in
+            PrivateChatDetailView(
+                user: selection.user,
+                currentUser: currentUser,
+                background: background,
+                panel: panel,
+                neonBlue: neonBlue
+            )
+            .preferredColorScheme(.dark)
+        }
+    }
+
+    private func chatRow(_ item: [String: Any]) -> some View {
+        let name = (item["name"] as? String)
+            ?? (item["username"] as? String) ?? "İstifadəçi"
+        let username = item["username"] as? String ?? ""
+        let last = (item["lastMessage"] as? String)
+            ?? (item["last_message"] as? String)
+            ?? (item["message"] as? String) ?? ""
+
+        return HStack(spacing: 12) {
+            Image(systemName: "person.fill")
+                .font(.system(size: 22))
+                .foregroundStyle(neonBlue)
+                .frame(width: 48, height: 48)
+                .background(neonBlue.opacity(0.15))
+                .clipShape(Circle())
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(name).font(.system(size: 15, weight: .semibold))
+                if !username.isEmpty {
+                    Text("@\(username)")
+                        .font(.caption)
+                        .foregroundStyle(neonBlue)
+                }
+                if !last.isEmpty {
+                    Text(last)
+                        .font(.caption)
+                        .foregroundStyle(.white.opacity(0.6))
+                        .lineLimit(1)
+                }
+            }
+            Spacer()
+            Image(systemName: "chevron.right")
+                .foregroundStyle(.white.opacity(0.4))
+        }
+        .padding(12)
+        .background(panel)
+        .clipShape(RoundedRectangle(cornerRadius: 15))
+    }
+
+    @MainActor
+    private func loadChats() async {
+        guard !loading else { return }
+        loading = true
+        defer { loading = false }
+        do {
+            conversations = try await R2TAPI.privateConversations()
+            error = ""
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+}
+
+private struct ChatSelection: Identifiable {
+    let user: [String: Any]
+    var id: Int {
+        (user["user_id"] as? Int)
+            ?? (user["other_user_id"] as? Int)
+            ?? (user["id"] as? Int) ?? 0
+    }
+}
+
+private struct PrivateChatDetailView: View {
+    let user: [String: Any]
+    let currentUser: [String: Any]
+    let background: Color
+    let panel: Color
+    let neonBlue: Color
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var messages: [[String: Any]] = []
+    @State private var text = ""
+    @State private var loading = false
+    @State private var sending = false
+    @State private var error = ""
+
+    private var userId: Int {
+        (user["user_id"] as? Int)
+            ?? (user["other_user_id"] as? Int)
+            ?? (user["id"] as? Int) ?? 0
+    }
+
+    private var userName: String {
+        (user["name"] as? String)
+            ?? (user["username"] as? String) ?? "İstifadəçi"
+    }
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                if !error.isEmpty {
+                    Text(error)
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                        .padding(8)
+                }
+
+                if loading && messages.isEmpty {
+                    Spacer()
+                    ProgressView("Mesajlar yüklənir...")
+                    Spacer()
+                } else if messages.isEmpty {
+                    Spacer()
+                    Image(systemName: "bubble.left.and.bubble.right.fill")
+                        .font(.system(size: 38))
+                        .foregroundStyle(neonBlue)
+                    Text("Söhbətə salamla başla!")
+                        .font(.headline)
+                        .padding(.top, 8)
+                    Spacer()
+                } else {
+                    ScrollViewReader { proxy in
+                        ScrollView {
+                            LazyVStack(spacing: 10) {
+                                ForEach(Array(messages.enumerated()), id: \.offset) { index, item in
+                                    messageBubble(item)
+                                        .id(index)
+                                }
+                            }
+                            .padding(14)
+                        }
+                        .onChange(of: messages.count) { count in
+                            if count > 0 {
+                                withAnimation {
+                                    proxy.scrollTo(count - 1, anchor: .bottom)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                HStack(alignment: .bottom, spacing: 10) {
+                    TextField("Mesaj yaz...", text: $text, axis: .vertical)
+                        .lineLimit(1...5)
+                        .padding(12)
+                        .background(panel)
+                        .clipShape(RoundedRectangle(cornerRadius: 18))
+
+                    Button {
+                        Task { await send() }
+                    } label: {
+                        Image(systemName: "paperplane.fill")
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .frame(width: 44, height: 44)
+                            .background(neonBlue)
+                            .clipShape(Circle())
+                    }
+                    .disabled(sending || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || userId <= 0)
+                }
+                .padding(12)
+            }
+            .background(background)
+            .navigationTitle(userName)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Bağla") { dismiss() }
+                }
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        Task { await loadMessages() }
+                    } label: {
+                        Image(systemName: "arrow.clockwise")
+                    }
+                }
+            }
+            .task { await loadMessages() }
+        }
+    }
+
+    private func messageBubble(_ item: [String: Any]) -> some View {
+        let senderId = item["sender_id"] as? Int ?? 0
+        let myId = currentUser["id"] as? Int ?? -1
+        let mine = senderId == myId
+        let content = (item["message"] as? String)
+            ?? (item["content"] as? String) ?? ""
+
+        return HStack {
+            if mine { Spacer(minLength: 48) }
+            Text(content)
+                .font(.system(size: 15))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 13)
+                .padding(.vertical, 10)
+                .background(mine ? neonBlue.opacity(0.85) : panel)
+                .clipShape(RoundedRectangle(cornerRadius: 16))
+            if !mine { Spacer(minLength: 48) }
+        }
+    }
+
+    @MainActor
+    private func loadMessages() async {
+        guard userId > 0 else {
+            error = "İstifadəçi ID-si tapılmadı."
+            return
+        }
+        loading = true
+        defer { loading = false }
+        do {
+            messages = try await R2TAPI.privateMessages(userId)
+            error = ""
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+
+    @MainActor
+    private func send() async {
+        let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !value.isEmpty, !sending, userId > 0 else { return }
+        guard value.count <= 2000 else {
+            error = "Mesaj maksimum 2000 simvol ola bilər."
+            return
+        }
+
+        sending = true
+        defer { sending = false }
+
+        do {
+            let result = try await R2TAPI.sendPrivateMessage(
+                receiverId: userId,
+                message: value
+            )
+            text = ""
+            if result["request"] as? Bool == true {
+                error = "Mesaj istəyi göndərildi. Qarşı tərəf qəbul etdikdən sonra yazışa bilərsən."
+            } else {
+                error = ""
+                await loadMessages()
+            }
+        } catch {
+            self.error = error.localizedDescription
+        }
     }
 }
 
