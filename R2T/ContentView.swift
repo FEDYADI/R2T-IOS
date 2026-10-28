@@ -28,6 +28,7 @@ struct ContentView: View {
     @State private var currentUser: [String: Any] = [:]
 
     @State private var selectedTab = 0
+    @State private var directChatUserID = 0
     @State private var showSideMenu = false
     @State private var groups: [[String: Any]] = []
     @State private var groupsLoading = false
@@ -2050,7 +2051,8 @@ struct ContentView: View {
             currentUser: currentUser,
             background: background,
             panel: panel,
-            neonBlue: neonBlue
+            neonBlue: neonBlue,
+            directChatUserID: directChatUserID
         )
     }
 
@@ -2641,7 +2643,30 @@ struct ContentView: View {
                             .disabled(otherProfileBusy)
                         }
 
-                        Text(localization.text("posts"))
+                        if (otherProfile["id"] as? Int
+                        ?? (otherProfile["id"] as? NSNumber)?.intValue ?? 0) > 0,
+                       (otherProfile["id"] as? Int
+                        ?? (otherProfile["id"] as? NSNumber)?.intValue ?? 0)
+                        != (currentUser["id"] as? Int
+                        ?? (currentUser["id"] as? NSNumber)?.intValue ?? 0) {
+                        Button {
+                            directChatUserID = (otherProfile["id"] as? Int)
+                                ?? (otherProfile["id"] as? NSNumber)?.intValue ?? 0
+                            showOtherProfile = false
+                            selectedTab = 1
+                        } label: {
+                            Label("Mesaj göndər", systemImage: "bubble.left.fill")
+                                .fontWeight(.semibold)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 12)
+                                .background(neonBlue)
+                                .foregroundStyle(.white)
+                                .clipShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
+                    }
+
+                    Text(localization.text("posts"))
                             .font(.title3.bold())
                             .padding(.top, 8)
 
@@ -3396,6 +3421,7 @@ private struct PrivateChatsView: View {
     let panel: Color
     let neonBlue: Color
 
+    let directChatUserID: Int
     @State private var conversations: [[String: Any]] = []
     @State private var loading = false
     @State private var error = ""
@@ -3484,7 +3510,13 @@ private struct PrivateChatsView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(background)
-        .task { await loadChats() }
+        .task {
+            await loadChats()
+            openDirectChatIfNeeded()
+        }
+        .onChange(of: directChatUserID) { _ in
+            openDirectChatIfNeeded()
+        }
         .sheet(item: Binding(
             get: {
                 selectedUser.map { ChatSelection(user: $0) }
@@ -3499,6 +3531,27 @@ private struct PrivateChatsView: View {
                 neonBlue: neonBlue
             )
             .preferredColorScheme(.dark)
+        }
+    }
+
+    @MainActor
+    private func openDirectChatIfNeeded() {
+        guard directChatUserID > 0 else { return }
+
+        Task {
+            do {
+                let profile = try await R2TAPI.userProfile(directChatUserID)
+                await MainActor.run {
+                    var user = profile
+                    user["id"] = directChatUserID
+                    user["user_id"] = directChatUserID
+                    selectedUser = user
+                }
+            } catch {
+                await MainActor.run {
+                    error = error.localizedDescription
+                }
+            }
         }
     }
 
