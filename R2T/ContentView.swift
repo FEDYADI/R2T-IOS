@@ -3564,15 +3564,33 @@ private struct PrivateChatsView: View {
             ?? (item["message"] as? String) ?? ""
 
         return HStack(spacing: 12) {
-            Image(systemName: "person.fill")
-                .font(.system(size: 22))
-                .foregroundStyle(neonBlue)
+            profileImageURL(item["avatar"] as? String)
                 .frame(width: 48, height: 48)
-                .background(neonBlue.opacity(0.15))
                 .clipShape(Circle())
+                .overlay(Circle().stroke(neonBlue.opacity(0.35), lineWidth: 1))
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(name).font(.system(size: 15, weight: .semibold))
+                HStack(spacing: 5) {
+                    Text(name)
+                        .font(.system(size: 15, weight: .semibold))
+                        .lineLimit(1)
+
+                    if item["verified"] as? Bool == true {
+                        Image(systemName: "checkmark.seal.fill")
+                            .font(.system(size: 13))
+                            .foregroundStyle(neonBlue)
+                    }
+                }
+
+                HStack(spacing: 5) {
+                    if item["is_developer"] as? Bool == true {
+                        profileBadge("DEVELOPER", color: .red)
+                    }
+                    if item["is_fans"] as? Bool == true {
+                        profileBadge("FANS", color: Color(red: 1, green: 0.29, blue: 0.51))
+                    }
+                }
+
                 if !username.isEmpty {
                     Text("@\(username)")
                         .font(.caption)
@@ -3717,13 +3735,35 @@ private struct PrivateChatDetailView: View {
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     HStack(spacing: 8) {
-                        chatAvatar(userAvatar, size: 32)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(userName)
-                                .font(.headline)
-                            Text("Şəxsi çat")
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
+                        profileImageURL(userAvatar)
+                            .frame(width: 32, height: 32)
+                            .clipShape(Circle())
+
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack(spacing: 4) {
+                                Text(userName)
+                                    .font(.headline)
+                                    .lineLimit(1)
+
+                                if user["verified"] as? Bool == true {
+                                    Image(systemName: "checkmark.seal.fill")
+                                        .font(.system(size: 12))
+                                        .foregroundStyle(neonBlue)
+                                }
+                            }
+
+                            HStack(spacing: 4) {
+                                Text("Şəxsi çat")
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+
+                                if user["is_developer"] as? Bool == true {
+                                    profileBadge("DEVELOPER", color: .red)
+                                }
+                                if user["is_fans"] as? Bool == true {
+                                    profileBadge("FANS", color: Color(red: 1, green: 0.29, blue: 0.51))
+                                }
+                            }
                         }
                     }
                 }
@@ -3800,9 +3840,26 @@ private struct PrivateChatDetailView: View {
             chatAvatar(avatar, size: 32)
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(senderName)
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                HStack(spacing: 4) {
+                    Text(senderName)
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+
+                    let senderProfile = mine ? currentUser : user
+
+                    if senderProfile["verified"] as? Bool == true {
+                        Image(systemName: "checkmark.seal.fill")
+                            .font(.system(size: 10))
+                            .foregroundStyle(neonBlue)
+                    }
+                    if senderProfile["is_developer"] as? Bool == true {
+                        profileBadge("DEVELOPER", color: .red)
+                    }
+                    if senderProfile["is_fans"] as? Bool == true {
+                        profileBadge("FANS", color: Color(red: 1, green: 0.29, blue: 0.51))
+                    }
+                }
 
                 Text(content)
                     .font(.system(size: 15))
