@@ -3751,16 +3751,31 @@ private struct PrivateChatDetailView: View {
 
     private func chatAvatar(_ path: String?, size: CGFloat) -> some View {
         Group {
-            if let path, !path.isEmpty {
-                profileImageURL(path)
+            if let path, !path.isEmpty,
+               let url = URL(string: path),
+               url.scheme != nil {
+                AsyncImage(url: url) { phase in
+                    if let image = phase.image {
+                        image
+                            .resizable()
+                            .scaledToFill()
+                    } else {
+                        avatarPlaceholder
+                    }
+                }
             } else {
-                Image(systemName: "person.crop.circle.fill")
-                    .resizable()
-                    .foregroundStyle(.white.opacity(0.8))
+                avatarPlaceholder
             }
         }
         .frame(width: size, height: size)
         .clipShape(Circle())
+    }
+
+    private var avatarPlaceholder: some View {
+        Image(systemName: "person.crop.circle.fill")
+            .resizable()
+            .scaledToFill()
+            .foregroundStyle(.white.opacity(0.8))
     }
 
     private func messageBubble(_ item: [String: Any]) -> some View {
