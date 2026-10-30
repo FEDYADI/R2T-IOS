@@ -3416,6 +3416,50 @@ struct ContentView: View {
 }
 
 private struct PrivateChatsView: View {
+
+    @ViewBuilder
+    private func profileImageURL(_ raw: String?) -> some View {
+        let value = (raw ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let urlString: String? = {
+            guard !value.isEmpty else { return nil }
+            if value.hasPrefix("https://") || value.hasPrefix("http://") {
+                return value
+            }
+            return "https://api.r2t.lat" + (value.hasPrefix("/") ? value : "/" + value)
+        }()
+
+        if let urlString, let url = URL(string: urlString) {
+            AsyncImage(url: url) { image in
+                image.resizable().scaledToFill()
+            } placeholder: {
+                ZStack {
+                    panel
+                    Image(systemName: "person.fill")
+                        .font(.system(size: 34))
+                        .foregroundStyle(neonBlue)
+                }
+            }
+        } else {
+            ZStack {
+                panel
+                Image(systemName: "person.fill")
+                    .font(.system(size: 34))
+                    .foregroundStyle(neonBlue)
+            }
+        }
+    }
+
+    private func profileBadge(_ title: String, color: Color) -> some View {
+        Text(title)
+            .font(.system(size: 9, weight: .heavy))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 4)
+            .background(color)
+            .clipShape(RoundedRectangle(cornerRadius: 5))
+    }
+
+
     let currentUser: [String: Any]
     let background: Color
     let panel: Color
@@ -3642,6 +3686,18 @@ private struct ChatSelection: Identifiable {
 }
 
 private struct PrivateChatDetailView: View {
+
+    private func profileBadge(_ title: String, color: Color) -> some View {
+        Text(title)
+            .font(.system(size: 9, weight: .heavy))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 4)
+            .background(color)
+            .clipShape(RoundedRectangle(cornerRadius: 5))
+    }
+
+
     let user: [String: Any]
     let currentUser: [String: Any]
     let background: Color
@@ -3676,6 +3732,115 @@ private struct PrivateChatDetailView: View {
         return nil
     }
 
+    private var messageContent: some View {
+        Group {
+            if loading && messages.isEmpty {
+                VStack {
+                    Spacer()
+                    ProgressView("Mesajlar yüklənir...")
+                    Spacer()
+                }
+            } else if messages.isEmpty {
+                VStack {
+                    Spacer()
+                    Image(systemName: "bubble.left.and.bubble.right.fill")
+                        .font(.system(size: 38))
+                        .foregroundStyle(neonBlue)
+                    Text("Söhbətə salamla başla!")
+                        .font(.headline)
+                        .padding(.top, 8)
+                    Spacer()
+                }
+            } else {
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVStack(spacing: 12) {
+                            ForEach(messages.indices, id: \.self) { index in
+                                messageBubble(messages[index])
+                                    .id(index)
+                            }
+                        }
+                        .padding(12)
+                    }
+                    .onChange(of: messages.count) { count in
+                        if count > 0 {
+                            withAnimation {
+                                proxy.scrollTo(count - 1, anchor: .bottom)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private var messageComposer: some View {
+        HStack(alignment: .bottom, spacing: 10) {
+            TextField("Mesaj yaz...", text: $text, axis: .vertical)
+                .lineLimit(1...5)
+                .padding(12)
+                .background(panel)
+                .clipShape(RoundedRectangle(cornerRadius: 18))
+
+            Button {
+                Task { await send() }
+            } label: {
+                Image(systemName: "paperplane.fill")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 44, height: 44)
+                    .background(neonBlue)
+                    .clipShape(Circle())
+            }
+            .disabled(
+                sending ||
+                text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+                userId <= 0
+            )
+        }
+        .padding(12)
+    }
+
+    private var chatTitleView: some View {
+        HStack(spacing: 8) {
+            chatAvatar(userAvatar, size: 32)
+                .overlay(
+                    Circle().stroke(neonBlue.opacity(0.35), lineWidth: 1)
+                )
+
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 4) {
+                    Text(userName)
+                        .font(.headline)
+                        .lineLimit(1)
+
+                    if user["verified"] as? Bool == true {
+                        Image(systemName: "checkmark.seal.fill")
+                            .font(.system(size: 12))
+                            .foregroundStyle(neonBlue)
+                    }
+                }
+
+                HStack(spacing: 4) {
+                    Text("Şəxsi çat")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+
+                    if user["is_developer"] as? Bool == true {
+                        profileBadge("DEVELOPER", color: .red)
+                    }
+
+                    if user["is_fans"] as? Bool == true {
+                        profileBadge(
+                            "FANS",
+                            color: Color(red: 1, green: 0.29, blue: 0.51)
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
@@ -3686,101 +3851,23 @@ private struct PrivateChatDetailView: View {
                         .padding(8)
                 }
 
-                if loading && messages.isEmpty {
-                    Spacer()
-                    ProgressView("Mesajlar yüklənir...")
-                    Spacer()
-                } else if messages.isEmpty {
-                    Spacer()
-                    Image(systemName: "bubble.left.and.bubble.right.fill")
-                        .font(.system(size: 38))
-                        .foregroundStyle(neonBlue)
-                    Text("Söhbətə salamla başla!")
-                        .font(.headline)
-                        .padding(.top, 8)
-                    Spacer()
-                } else {
-                    ScrollViewReader { proxy in
-                        ScrollView {
-                            LazyVStack(spacing: 12) {
-                                ForEach(Array(messages.enumerated()), id: \.offset) { index, item in
-                                    messageBubble(item)
-                                        .id(index)
-                                }
-                            }
-                            .padding(12)
-                        }
-                        .onChange(of: messages.count) { count in
-                            if count > 0 {
-                                withAnimation {
-                                    proxy.scrollTo(count - 1, anchor: .bottom)
-                                }
-                            }
-                        }
-                    }
-                }
-
-                HStack(alignment: .bottom, spacing: 10) {
-                    TextField("Mesaj yaz...", text: $text, axis: .vertical)
-                        .lineLimit(1...5)
-                        .padding(12)
-                        .background(panel)
-                        .clipShape(RoundedRectangle(cornerRadius: 18))
-
-                    Button {
-                        Task { await send() }
-                    } label: {
-                        Image(systemName: "paperplane.fill")
-                            .font(.system(size: 17, weight: .semibold))
-                            .foregroundStyle(.white)
-                            .frame(width: 44, height: 44)
-                            .background(neonBlue)
-                            .clipShape(Circle())
-                    }
-                    .disabled(sending || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || userId <= 0)
-                }
-                .padding(12)
+                messageContent
+                messageComposer
             }
             .background(background)
             .navigationTitle(userName)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .principal) {
-                    HStack(spacing: 8) {
-                        chatAvatar(userAvatar, size: 32)
-                            .overlay(Circle().stroke(neonBlue.opacity(0.35), lineWidth: 1))
+                    chatTitleView
+                }
 
-                        VStack(alignment: .leading, spacing: 2) {
-                            HStack(spacing: 4) {
-                                Text(userName)
-                                    .font(.headline)
-                                    .lineLimit(1)
-
-                                if user["verified"] as? Bool == true {
-                                    Image(systemName: "checkmark.seal.fill")
-                                        .font(.system(size: 12))
-                                        .foregroundStyle(neonBlue)
-                                }
-                            }
-
-                            HStack(spacing: 4) {
-                                Text("Şəxsi çat")
-                                    .font(.caption2)
-                                    .foregroundStyle(.secondary)
-
-                                if user["is_developer"] as? Bool == true {
-                                    profileBadge("DEVELOPER", color: .red)
-                                }
-                                if user["is_fans"] as? Bool == true {
-                                    profileBadge("FANS", color: Color(red: 1, green: 0.29, blue: 0.51))
-                                }
-                            }
-                        }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Bağla") {
+                        dismiss()
                     }
                 }
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Bağla") { dismiss() }
-                }
+
                 ToolbarItem(placement: .primaryAction) {
                     Button {
                         Task { await loadMessages() }
@@ -3791,9 +3878,14 @@ private struct PrivateChatDetailView: View {
             }
             .task {
                 await loadMessages()
+
                 while !Task.isCancelled {
                     try? await Task.sleep(nanoseconds: 2_000_000_000)
-                    if Task.isCancelled { break }
+
+                    if Task.isCancelled {
+                        break
+                    }
+
                     await loadMessages(silent: true)
                 }
             }
