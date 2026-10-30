@@ -1117,13 +1117,23 @@ struct ContentView: View {
                     LazyVStack(spacing: 10) {
                         ForEach(Array(groups.enumerated()), id: \.offset) { _, group in
                             HStack(spacing: 12) {
-                                ZStack {
-                                    Circle().fill(neonBlue.opacity(0.16))
-                                    Image(systemName: "person.3.fill")
-                                        .font(.system(size: 21))
-                                        .foregroundStyle(neonBlue)
+                                Group {
+                                    let avatar = (group["avatar"] as? String)
+                                        ?? (group["avatar_url"] as? String)
+
+                                    if let avatar, !avatar.isEmpty {
+                                        profileImageURL(avatar)
+                                    } else {
+                                        ZStack {
+                                            Circle().fill(neonBlue.opacity(0.16))
+                                            Image(systemName: "person.3.fill")
+                                                .font(.system(size: 21))
+                                                .foregroundStyle(neonBlue)
+                                        }
+                                    }
                                 }
                                 .frame(width: 54, height: 54)
+                                .clipShape(Circle())
 
                                 VStack(alignment: .leading, spacing: 5) {
                                     Text(group["name"] as? String ?? "Adsız qrup")
@@ -3894,9 +3904,16 @@ private struct PrivateChatDetailView: View {
 
     private func chatAvatar(_ path: String?, size: CGFloat) -> some View {
         Group {
-            if let path, !path.isEmpty,
-               let url = URL(string: path),
-               url.scheme != nil {
+            let value = (path ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            let urlString: String? = {
+                guard !value.isEmpty else { return nil }
+                if value.hasPrefix("https://") || value.hasPrefix("http://") {
+                    return value
+                }
+                return "https://api.r2t.lat" + (value.hasPrefix("/") ? value : "/" + value)
+            }()
+
+            if let urlString, let url = URL(string: urlString) {
                 AsyncImage(url: url) { phase in
                     if let image = phase.image {
                         image
