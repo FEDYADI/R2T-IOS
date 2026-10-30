@@ -64,6 +64,8 @@ jobs:
                   SWIFT_VERSION: "5.0"
                   TARGETED_DEVICE_FAMILY: "1,2"
                   INFOPLIST_KEY_CFBundleDisplayName: R2T
+                  MARKETING_VERSION: "3.2"
+                  CURRENT_PROJECT_VERSION: "1"
                   DEVELOPMENT_LANGUAGE: en
                   GENERATE_INFOPLIST_FILE: YES
                   INFOPLIST_KEY_UILaunchScreen_Generation: YES

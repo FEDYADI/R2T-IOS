@@ -25,6 +25,7 @@ struct ContentView: View {
     @State private var isLoading = false
     @State private var statusMessage = ""
     @State private var isLoggedIn = false
+    @State private var sessionChecked = false
     @State private var currentUser: [String: Any] = [:]
 
     @State private var selectedTab = 0
@@ -121,8 +122,11 @@ struct ContentView: View {
             background.ignoresSafeArea()
             if isLoggedIn {
                 appView
-            } else {
+            } else if sessionChecked {
                 loginView
+            } else {
+                ProgressView()
+                    .tint(neonBlue)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -151,6 +155,7 @@ struct ContentView: View {
             if R2TAPI.loadToken() != nil {
                 await restoreSession()
             }
+            sessionChecked = true
         }
     }
 
