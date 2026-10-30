@@ -44,6 +44,7 @@ jobs:
                 base:
                   GENERATE_INFOPLIST_FILE: YES
                   INFOPLIST_KEY_CFBundleDisplayName: R2T
+                  PRODUCT_BUNDLE_IDENTIFIER: lat.r2t.app
               dependencies:
                 - package: GoogleSignIn
                   product: GoogleSignIn
