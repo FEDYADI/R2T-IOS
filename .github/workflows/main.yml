@@ -43,34 +43,6 @@ jobs:
               dependencies:
                 - package: GoogleSignIn
                   product: GoogleSignIn
-              info:
-                path: R2T/Info.plist
-                properties:
-                  GIDClientID: "604284205800-k5bh53v3bi25oa188rdept7gnoteacs4.apps.googleusercontent.com"
-                  GIDServerClientID: "604284205800-50t8gftd0gjanq5rf43cm65upst539oc.apps.googleusercontent.com"
-                  CFBundleLocalizations:
-                    - en
-                    - az
-                    - ru
-                    - tr
-                  CFBundleURLTypes:
-                    - CFBundleTypeRole: Editor
-                      CFBundleURLName: "com.googleusercontent.apps.604284205800-k5bh53v3bi25oa188rdept7gnoteacs4"
-                      CFBundleURLSchemes:
-                        - "com.googleusercontent.apps.604284205800-k5bh53v3bi25oa188rdept7gnoteacs4"
-              settings:
-                base:
-                  PRODUCT_BUNDLE_IDENTIFIER: lat.r2t.app
-                  SWIFT_VERSION: "5.0"
-                  TARGETED_DEVICE_FAMILY: "1,2"
-                  INFOPLIST_KEY_CFBundleDisplayName: R2T
-                  MARKETING_VERSION: "3.2"
-                  CURRENT_PROJECT_VERSION: "1"
-                  DEVELOPMENT_LANGUAGE: en
-                  GENERATE_INFOPLIST_FILE: YES
-                  INFOPLIST_KEY_UILaunchScreen_Generation: YES
-                  INFOPLIST_KEY_UIUserInterfaceStyle: Dark
-                  ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
           PROJECT
 
           brew install xcodegen

@@ -1287,6 +1287,7 @@ struct ContentView: View {
             activeGroup = info["group"] as? [String: Any] ?? group
             activeGroupMembers = info["members"] as? [[String: Any]] ?? []
             activeGroupMessages = messages
+            checkGroupNotifications(messages)
         } catch {
             groupChatError = error.localizedDescription
         }
@@ -1300,11 +1301,35 @@ struct ContentView: View {
             let info = try await R2TAPI.groupInfo(id)
             activeGroup = info["group"] as? [String: Any] ?? activeGroup
             activeGroupMembers = info["members"] as? [[String: Any]] ?? []
-            activeGroupMessages = try await R2TAPI.groupMessages(id)
+            let freshMessages = try await R2TAPI.groupMessages(id)
+            activeGroupMessages = freshMessages
+            checkGroupNotifications(freshMessages)
             groupChatError = ""
         } catch {
             groupChatError = error.localizedDescription
         }
+    }
+
+    @MainActor
+    private func checkGroupNotifications(_ messages: [[String: Any]]) {
+        let myID = (currentUser["id"] as? Int)
+            ?? (currentUser["id"] as? NSNumber)?.intValue
+            ?? -1
+
+        let groupID = (activeGroup?["id"] as? Int)
+            ?? (activeGroup?["id"] as? NSNumber)?.intValue
+            ?? 0
+
+        guard myID > 0, groupID > 0 else { return }
+
+        let groupName = activeGroup?["name"] as? String ?? "Qrup"
+
+        R2TNotificationManager.shared.observeMessages(
+            messages,
+            conversationID: "group-\(groupID)",
+            currentUserID: myID,
+            title: groupName
+        )
     }
 
     @MainActor
@@ -1543,6 +1568,13 @@ struct ContentView: View {
             }
             .sheet(isPresented: $showGroupSettings) {
                 groupSettingsSheet
+            }
+            .task {
+                while !Task.isCancelled {
+                    try? await Task.sleep(nanoseconds: 2_000_000_000)
+                    if Task.isCancelled || !showGroupChat { break }
+                    await reloadGroupChat()
+                }
             }
         }
     }
@@ -4013,6 +4045,20 @@ private struct PrivateChatDetailView: View {
         do {
             let freshMessages = try await R2TAPI.privateMessages(userId)
             messages = freshMessages
+
+            let myID = (currentUser["id"] as? Int)
+                ?? (currentUser["id"] as? NSNumber)?.intValue
+                ?? (currentUser["user_id"] as? Int)
+                ?? (currentUser["user_id"] as? NSNumber)?.intValue
+                ?? -1
+
+            R2TNotificationManager.shared.observeMessages(
+                freshMessages,
+                conversationID: "private-\(myID)-\(userId)",
+                currentUserID: myID,
+                title: userName
+            )
+
             error = ""
         } catch {
             if !silent {
