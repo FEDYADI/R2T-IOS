@@ -83,6 +83,7 @@ struct ContentView: View {
     @State private var commentText = ""
     @State private var messageText = ""
     @State private var chatLoading = false
+    @State private var postsLoading = false
     @State private var sending = false
     @State private var chatError = ""
 
@@ -457,10 +458,10 @@ struct ContentView: View {
             Rectangle().fill(.white.opacity(0.09)).frame(height: 1)
 
             HStack(spacing: 10) {
-                ZStack {
-                    Circle().fill(neonBlue.opacity(0.18)).frame(width: 39, height: 39)
-                    Image(systemName: "person.fill").foregroundStyle(neonBlue)
-                }
+                profileImageURL(currentUser["avatar"] as? String)
+                    .frame(width: 39, height: 39)
+                    .clipShape(Circle())
+
                 TextField(localization.text("post_placeholder"), text: $postText, axis: .vertical)
                     .lineLimit(1...4)
                     .padding(12)
@@ -492,7 +493,7 @@ struct ContentView: View {
 
             if posts.isEmpty {
                 Spacer()
-                if chatLoading {
+                if postsLoading {
                     ProgressView(localization.text("loading_posts")).tint(neonBlue)
                 } else {
                     Image(systemName: "text.bubble")
@@ -707,9 +708,9 @@ struct ContentView: View {
 
     @MainActor
     private func loadPosts() async {
-        guard !chatLoading else { return }
-        chatLoading = true
-        defer { chatLoading = false }
+        guard !postsLoading else { return }
+        postsLoading = true
+        defer { postsLoading = false }
         do {
             posts = try await R2TAPI.posts()
             chatError = ""
