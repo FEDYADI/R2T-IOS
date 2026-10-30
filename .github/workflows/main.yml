@@ -40,6 +40,10 @@ jobs:
               platform: iOS
               sources:
                 - R2T
+              settings:
+                base:
+                  GENERATE_INFOPLIST_FILE: YES
+                  INFOPLIST_KEY_CFBundleDisplayName: R2T
               dependencies:
                 - package: GoogleSignIn
                   product: GoogleSignIn
