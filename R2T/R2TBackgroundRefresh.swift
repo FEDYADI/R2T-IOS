@@ -53,17 +53,43 @@ final class R2TBackgroundRefresh {
     }
 
     private func checkMessages() async {
-        guard let user = try? await R2TAPI.currentUser() else { return }
+        let defaults = UserDefaults.standard
+        defaults.set(Date().timeIntervalSince1970, forKey: "r2t_bg_last_attempt")
+        defaults.set("Yoxlama başladı", forKey: "r2t_bg_status")
+
+        let user: [String: Any]
+        do {
+            user = try await R2TAPI.currentUser()
+        } catch {
+            defaults.set("Server xətası (/api/me): \(error.localizedDescription)",
+                         forKey: "r2t_bg_status")
+            defaults.set(Date().timeIntervalSince1970, forKey: "r2t_bg_last_finished")
+            return
+        }
 
         let myID = (user["id"] as? Int)
             ?? (user["id"] as? NSNumber)?.intValue
             ?? -1
 
-        guard myID > 0 else { return }
+        guard myID > 0 else {
+            defaults.set("İstifadəçi ID-si tapılmadı", forKey: "r2t_bg_status")
+            defaults.set(Date().timeIntervalSince1970, forKey: "r2t_bg_last_finished")
+            return
+        }
 
-        if let groups = try? await R2TAPI.groups() {
+        var checkedGroups = 0
+        var checkedChats = 0
+        var errors: [String] = []
+
+        do {
+            let groups = try await R2TAPI.groups()
+
             for group in groups {
-                guard !Task.isCancelled else { return }
+                guard !Task.isCancelled else {
+                    defaults.set("Yoxlama vaxt limiti səbəbindən dayandırıldı",
+                                 forKey: "r2t_bg_status")
+                    return
+                }
 
                 let groupID = (group["id"] as? Int)
                     ?? (group["id"] as? NSNumber)?.intValue
@@ -71,7 +97,8 @@ final class R2TBackgroundRefresh {
 
                 guard groupID > 0 else { continue }
 
-                if let messages = try? await R2TAPI.groupMessages(groupID) {
+                do {
+                    let messages = try await R2TAPI.groupMessages(groupID)
                     let name = group["name"] as? String ?? "Qrup"
 
                     R2TNotificationManager.shared.observeMessages(
@@ -80,13 +107,24 @@ final class R2TBackgroundRefresh {
                         currentUserID: myID,
                         title: name
                     )
+                    checkedGroups += 1
+                } catch {
+                    errors.append("Qrup \(groupID): \(error.localizedDescription)")
                 }
             }
+        } catch {
+            errors.append("Qruplar: \(error.localizedDescription)")
         }
 
-        if let conversations = try? await R2TAPI.privateConversations() {
+        do {
+            let conversations = try await R2TAPI.privateConversations()
+
             for conversation in conversations {
-                guard !Task.isCancelled else { return }
+                guard !Task.isCancelled else {
+                    defaults.set("Yoxlama vaxt limiti səbəbindən dayandırıldı",
+                                 forKey: "r2t_bg_status")
+                    return
+                }
 
                 let userID = (conversation["user_id"] as? Int)
                     ?? (conversation["user_id"] as? NSNumber)?.intValue
@@ -98,7 +136,8 @@ final class R2TBackgroundRefresh {
 
                 guard userID > 0, userID != myID else { continue }
 
-                if let messages = try? await R2TAPI.privateMessages(userID) {
+                do {
+                    let messages = try await R2TAPI.privateMessages(userID)
                     let name = conversation["name"] as? String
                         ?? conversation["username"] as? String
                         ?? "İstifadəçi"
@@ -109,8 +148,23 @@ final class R2TBackgroundRefresh {
                         currentUserID: myID,
                         title: name
                     )
+                    checkedChats += 1
+                } catch {
+                    errors.append("Şəxsi söhbət \(userID): \(error.localizedDescription)")
                 }
             }
+        } catch {
+            errors.append("Şəxsi söhbətlər: \(error.localizedDescription)")
         }
+
+        let status: String
+        if errors.isEmpty {
+            status = "Uğurlu: \(checkedGroups) qrup, \(checkedChats) şəxsi söhbət yoxlandı"
+        } else {
+            status = "\(checkedGroups) qrup, \(checkedChats) şəxsi söhbət; Xəta: \(errors.prefix(2).joined(separator: " | "))"
+        }
+
+        defaults.set(status, forKey: "r2t_bg_status")
+        defaults.set(Date().timeIntervalSince1970, forKey: "r2t_bg_last_finished")
     }
 }

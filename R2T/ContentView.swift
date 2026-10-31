@@ -94,6 +94,9 @@ struct ContentView: View {
     @State private var settingsPrivacyLoading = false
     @State private var settingsPrivacySaving = false
     @State private var settingsPrivacyError = ""
+    @State private var bgRefreshLastAttempt = "Hələ yoxlanmayıb"
+    @State private var bgRefreshLastFinished = "Hələ tamamlanmayıb"
+    @State private var bgRefreshStatus = "Məlumat yoxdur"
     @State private var showEditProfile = false
     @State private var editName = ""
     @State private var editUsername = ""
@@ -2344,6 +2347,31 @@ struct ContentView: View {
         }
     }
 
+    private func refreshBackgroundDiagnostics() {
+        let defaults = UserDefaults.standard
+
+        func formattedDate(_ key: String, fallback: String) -> String {
+            let timestamp = defaults.double(forKey: key)
+            guard timestamp > 0 else { return fallback }
+
+            let formatter = DateFormatter()
+            formatter.dateStyle = .medium
+            formatter.timeStyle = .short
+            return formatter.string(from: Date(timeIntervalSince1970: timestamp))
+        }
+
+        bgRefreshLastAttempt = formattedDate(
+            "r2t_bg_last_attempt",
+            fallback: "Hələ yoxlanmayıb"
+        )
+        bgRefreshLastFinished = formattedDate(
+            "r2t_bg_last_finished",
+            fallback: "Hələ tamamlanmayıb"
+        )
+        bgRefreshStatus = defaults.string(forKey: "r2t_bg_status")
+            ?? "Məlumat yoxdur"
+    }
+
     private var settingsView: some View {
         NavigationStack {
             List {
@@ -2389,6 +2417,21 @@ struct ContentView: View {
                     .tint(neonBlue)
                 }
 
+                Section("Arxa plan bildirişləri") {
+                    Text("Status: \(bgRefreshStatus)")
+                    Text("Son başlama: \(bgRefreshLastAttempt)")
+                    Text("Son tamamlanma: \(bgRefreshLastFinished)")
+
+                    Button("Məlumatı yenilə") {
+                        refreshBackgroundDiagnostics()
+                    }
+
+                    Button("Arxa plan yoxlamasını planlaşdır") {
+                        R2TBackgroundRefresh.shared.schedule()
+                        refreshBackgroundDiagnostics()
+                    }
+                }
+
                 Section(localization.text("privacy_section")) {
                     Toggle(localization.text("message_privacy"), isOn: Binding(
                         get: { settingsPrivacyEnabled },
@@ -2425,6 +2468,7 @@ struct ContentView: View {
             .navigationBarTitleDisplayMode(.inline)
             .task {
                 settingsSounds = UserDefaults.standard.object(forKey: "r2t_ui_sounds") as? Bool ?? true
+                refreshBackgroundDiagnostics()
                 await loadSettingsPrivacy()
             }
         }
