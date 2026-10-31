@@ -10,7 +10,7 @@ final class R2TBackgroundRefresh {
     private init() {}
 
     func register() {
-        BGTaskScheduler.shared.register(
+        let registered = BGTaskScheduler.shared.register(
             forTaskWithIdentifier: Self.identifier,
             using: nil
         ) { task in
@@ -23,6 +23,11 @@ final class R2TBackgroundRefresh {
                 await self.handle(refreshTask)
             }
         }
+
+        UserDefaults.standard.set(
+            registered ? "Qeydiyyat uğurludur" : "Qeydiyyat uğursuzdur",
+            forKey: "r2t_bg_registration"
+        )
     }
 
     func schedule() {
@@ -31,8 +36,14 @@ final class R2TBackgroundRefresh {
 
         do {
             try BGTaskScheduler.shared.submit(request)
+            UserDefaults.standard.set(
+                "Tapşırıq planlaşdırıldı",
+                forKey: "r2t_bg_schedule"
+            )
             print("R2T: Background Refresh planlaşdırıldı")
         } catch {
+            let message = "Planlaşdırma xətası: \(error.localizedDescription)"
+            UserDefaults.standard.set(message, forKey: "r2t_bg_schedule")
             print("R2T Background Refresh xətası: \(error.localizedDescription)")
         }
     }

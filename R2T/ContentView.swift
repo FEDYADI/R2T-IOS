@@ -97,6 +97,8 @@ struct ContentView: View {
     @State private var bgRefreshLastAttempt = "Hələ yoxlanmayıb"
     @State private var bgRefreshLastFinished = "Hələ tamamlanmayıb"
     @State private var bgRefreshStatus = "Məlumat yoxdur"
+    @State private var bgRefreshRegistration = "Məlumat yoxdur"
+    @State private var bgRefreshSchedule = "Məlumat yoxdur"
     @State private var showEditProfile = false
     @State private var editName = ""
     @State private var editUsername = ""
@@ -2370,6 +2372,10 @@ struct ContentView: View {
         )
         bgRefreshStatus = defaults.string(forKey: "r2t_bg_status")
             ?? "Məlumat yoxdur"
+        bgRefreshRegistration = defaults.string(forKey: "r2t_bg_registration")
+            ?? "Məlumat yoxdur"
+        bgRefreshSchedule = defaults.string(forKey: "r2t_bg_schedule")
+            ?? "Məlumat yoxdur"
     }
 
     private var settingsView: some View {
@@ -2418,6 +2424,8 @@ struct ContentView: View {
                 }
 
                 Section("Arxa plan bildirişləri") {
+                    Text("Qeydiyyat: \(bgRefreshRegistration)")
+                    Text("Planlaşdırma: \(bgRefreshSchedule)")
                     Text("Status: \(bgRefreshStatus)")
                     Text("Son başlama: \(bgRefreshLastAttempt)")
                     Text("Son tamamlanma: \(bgRefreshLastFinished)")

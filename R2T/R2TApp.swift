@@ -5,6 +5,9 @@ import UserNotifications
 
 @main
 struct R2TApp: App {
+    init() {
+        R2TBackgroundRefresh.shared.register()
+    }
     @Environment(\.scenePhase) private var scenePhase
     var body: some Scene {
         WindowGroup {
@@ -21,8 +24,7 @@ struct R2TApp: App {
                     R2TLocalization.shared.syncSystemLanguage()
                     R2TNotificationManager.shared.configure()
                     R2TNotificationManager.shared.requestPermission()
-                    R2TBackgroundRefresh.shared.register()
-                    R2TBackgroundRefresh.shared.schedule()
+                            R2TBackgroundRefresh.shared.schedule()
                 }
                 .onReceive(NotificationCenter.default.publisher(
                     for: UIApplication.willEnterForegroundNotification
