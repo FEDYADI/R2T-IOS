@@ -288,6 +288,38 @@ enum R2TAPI {
         return result["enabled"] as? Bool ?? enabled
     }
 
+
+    static func emailNotificationSettings() async throws -> (enabled: Bool, language: String) {
+        let result = try await request(
+            "GET",
+            "/api/settings/email-notifications",
+            authenticated: true
+        )
+        return (
+            result["enabled"] as? Bool ?? false,
+            result["language"] as? String ?? "az"
+        )
+    }
+
+    static func setEmailNotificationSettings(
+        _ enabled: Bool,
+        language: String
+    ) async throws -> Bool {
+        let validLanguage = ["az", "en", "ru", "tr"].contains(language)
+            ? language : "az"
+
+        let result = try await request(
+            "PUT",
+            "/api/settings/email-notifications",
+            body: [
+                "enabled": enabled,
+                "language": validLanguage
+            ],
+            authenticated: true
+        )
+        return result["enabled"] as? Bool ?? enabled
+    }
+
     static func followerCount(_ id: Int) async throws -> Int {
         let result = try await request("GET", "/api/followers/\(id)", authenticated: true)
         return result["count"] as? Int ?? 0

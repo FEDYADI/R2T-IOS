@@ -62,6 +62,26 @@ final class R2TLocalization: ObservableObject {
     }
 
     private static let translations: [String: [String: String]] = [
+
+        "email_notifications_section": [
+            "az": "Email bildirişləri",
+            "en": "Email notifications",
+            "ru": "Уведомления по email",
+            "tr": "E-posta bildirimleri"
+        ],
+        "email_notifications_title": [
+            "az": "Yeni şəxsi mesajlar üçün email",
+            "en": "Email for new private messages",
+            "ru": "Email о новых личных сообщениях",
+            "tr": "Yeni özel mesajlar için e-posta"
+        ],
+        "email_notifications_description": [
+            "az": "Yeni şəxsi mesaj gələndə qeydiyyat emailinə bildiriş göndərilsin.",
+            "en": "Get an email when you receive a new private message.",
+            "ru": "Получайте письмо при новом личном сообщении.",
+            "tr": "Yeni bir özel mesaj aldığında e-posta bildirimi al."
+        ],
+
         "loading_posts": ["az": "Paylaşımlar yüklənir…", "en": "Loading posts…", "ru": "Загрузка публикаций…", "tr": "Gönderiler yükleniyor…"],
         "profile_followers": ["az": "İzləyicilər", "en": "Followers", "ru": "Подписчики", "tr": "Takipçiler"],
         "profile_username": ["az": "İstifadəçi adı", "en": "Username", "ru": "Имя пользователя", "tr": "Kullanıcı adı"],

@@ -94,11 +94,11 @@ struct ContentView: View {
     @State private var settingsPrivacyLoading = false
     @State private var settingsPrivacySaving = false
     @State private var settingsPrivacyError = ""
-    @State private var bgRefreshLastAttempt = "Hələ yoxlanmayıb"
-    @State private var bgRefreshLastFinished = "Hələ tamamlanmayıb"
-    @State private var bgRefreshStatus = "Məlumat yoxdur"
-    @State private var bgRefreshRegistration = "Məlumat yoxdur"
-    @State private var bgRefreshSchedule = "Məlumat yoxdur"
+    @State private var settingsEmailNotificationsEnabled = false
+    @State private var settingsEmailNotificationsLoading = false
+    @State private var settingsEmailNotificationsSaving = false
+    @State private var settingsEmailNotificationsError = ""
+
     @State private var showEditProfile = false
     @State private var editName = ""
     @State private var editUsername = ""
@@ -2349,35 +2349,6 @@ struct ContentView: View {
         }
     }
 
-    private func refreshBackgroundDiagnostics() {
-        let defaults = UserDefaults.standard
-
-        func formattedDate(_ key: String, fallback: String) -> String {
-            let timestamp = defaults.double(forKey: key)
-            guard timestamp > 0 else { return fallback }
-
-            let formatter = DateFormatter()
-            formatter.dateStyle = .medium
-            formatter.timeStyle = .short
-            return formatter.string(from: Date(timeIntervalSince1970: timestamp))
-        }
-
-        bgRefreshLastAttempt = formattedDate(
-            "r2t_bg_last_attempt",
-            fallback: "Hələ yoxlanmayıb"
-        )
-        bgRefreshLastFinished = formattedDate(
-            "r2t_bg_last_finished",
-            fallback: "Hələ tamamlanmayıb"
-        )
-        bgRefreshStatus = defaults.string(forKey: "r2t_bg_status")
-            ?? "Məlumat yoxdur"
-        bgRefreshRegistration = defaults.string(forKey: "r2t_bg_registration")
-            ?? "Məlumat yoxdur"
-        bgRefreshSchedule = defaults.string(forKey: "r2t_bg_schedule")
-            ?? "Məlumat yoxdur"
-    }
-
     private var settingsView: some View {
         NavigationStack {
             List {
@@ -2415,29 +2386,35 @@ struct ContentView: View {
                             Spacer()
                             Text(localization.language.title)
                                 .foregroundStyle(.secondary)
-                            Image(systemName: "chevron.right")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
+                            Image(sy
+                Section(localization.text("email_notifications_section")) {
+                    Toggle(
+                        localization.text("email_notifications_title"),
+                        isOn: Binding(
+                            get: { settingsEmailNotificationsEnabled },
+                            set: { value in
+                                Task { await updateSettingsEmailNotifications(value) }
+                            }
+                        )
+                    )
+                    .disabled(settingsEmailNotificationsLoading || settingsEmailNotificationsSaving)
+
+                    Text(localization.text("email_notifications_description"))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+
+                    if settingsEmailNotificationsLoading || settingsEmailNotificationsSaving {
+                        ProgressView()
                     }
-                    .tint(neonBlue)
+
+                    if !settingsEmailNotificationsError.isEmpty {
+                        Text(settingsEmailNotificationsError)
+                            .foregroundStyle(.red)
+                    }
                 }
 
-                Section("Arxa plan bildirişləri") {
-                    Text("Qeydiyyat: \(bgRefreshRegistration)")
-                    Text("Planlaşdırma: \(bgRefreshSchedule)")
-                    Text("Status: \(bgRefreshStatus)")
-                    Text("Son başlama: \(bgRefreshLastAttempt)")
-                    Text("Son tamamlanma: \(bgRefreshLastFinished)")
+            }
 
-                    Button("Məlumatı yenilə") {
-                        refreshBackgroundDiagnostics()
-                    }
-
-                    Button("Arxa plan yoxlamasını planlaşdır") {
-                        R2TBackgroundRefresh.shared.schedule()
-                        refreshBackgroundDiagnostics()
-                    }
                 }
 
                 Section(localization.text("privacy_section")) {
@@ -2476,7 +2453,7 @@ struct ContentView: View {
             .navigationBarTitleDisplayMode(.inline)
             .task {
                 settingsSounds = UserDefaults.standard.object(forKey: "r2t_ui_sounds") as? Bool ?? true
-                refreshBackgroundDiagnostics()
+                await loadSettingsEmailNotifications()
                 await loadSettingsPrivacy()
             }
         }
@@ -2529,6 +2506,51 @@ struct ContentView: View {
         } catch {
             settingsPrivacyEnabled = previous
             settingsPrivacyError = error.localizedDescription
+        }
+    }
+
+
+    // R2T_IOS_EMAIL_NOTIFICATIONS_V1
+    @MainActor
+    private func loadSettingsEmailNotifications() async {
+        settingsEmailNotificationsLoading = true
+        settingsEmailNotificationsError = ""
+        defer { settingsEmailNotificationsLoading = false }
+
+        do {
+            let settings = try await R2TAPI.emailNotificationSettings()
+            settingsEmailNotificationsEnabled = settings.enabled
+
+            let appLanguage = R2TLocalization.shared.language.rawValue
+            if settings.language != appLanguage {
+                settingsEmailNotificationsEnabled =
+                    try await R2TAPI.setEmailNotificationSettings(
+                        settings.enabled,
+                        language: appLanguage
+                    )
+            }
+        } catch {
+            settingsEmailNotificationsError = error.localizedDescription
+        }
+    }
+
+    @MainActor
+    private func updateSettingsEmailNotifications(_ enabled: Bool) async {
+        let previous = settingsEmailNotificationsEnabled
+        settingsEmailNotificationsEnabled = enabled
+        settingsEmailNotificationsSaving = true
+        settingsEmailNotificationsError = ""
+        defer { settingsEmailNotificationsSaving = false }
+
+        do {
+            settingsEmailNotificationsEnabled =
+                try await R2TAPI.setEmailNotificationSettings(
+                    enabled,
+                    language: R2TLocalization.shared.language.rawValue
+                )
+        } catch {
+            settingsEmailNotificationsEnabled = previous
+            settingsEmailNotificationsError = error.localizedDescription
         }
     }
 
