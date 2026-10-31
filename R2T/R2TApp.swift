@@ -5,9 +5,15 @@ import UserNotifications
 
 @main
 struct R2TApp: App {
+    @Environment(\.scenePhase) private var scenePhase
     var body: some Scene {
         WindowGroup {
             ContentView()
+            .onChange(of: scenePhase) { phase in
+                if phase == .background {
+                    R2TBackgroundRefresh.shared.schedule()
+                }
+            }
                 .onOpenURL { url in
                     GIDSignIn.sharedInstance.handle(url)
                 }
@@ -15,6 +21,8 @@ struct R2TApp: App {
                     R2TLocalization.shared.syncSystemLanguage()
                     R2TNotificationManager.shared.configure()
                     R2TNotificationManager.shared.requestPermission()
+                    R2TBackgroundRefresh.shared.register()
+                    R2TBackgroundRefresh.shared.schedule()
                 }
                 .onReceive(NotificationCenter.default.publisher(
                     for: UIApplication.willEnterForegroundNotification
