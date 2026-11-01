@@ -2386,7 +2386,14 @@ struct ContentView: View {
                             Spacer()
                             Text(localization.language.title)
                                 .foregroundStyle(.secondary)
-                            Image(sy
+                            Image(systemName: "chevron.right")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .tint(neonBlue)
+                }
+
                 Section(localization.text("email_notifications_section")) {
                     Toggle(
                         localization.text("email_notifications_title"),
@@ -2411,10 +2418,6 @@ struct ContentView: View {
                         Text(settingsEmailNotificationsError)
                             .foregroundStyle(.red)
                     }
-                }
-
-            }
-
                 }
 
                 Section(localization.text("privacy_section")) {
