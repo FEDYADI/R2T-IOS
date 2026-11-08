@@ -62,7 +62,18 @@ private struct RemoteProfileImage: UIViewRepresentable {
 
                 DispatchQueue.main.async {
                     guard self.loadedURL == url else { return }
-                    view.image = image
+                    if let image, let frames = image.images, !frames.isEmpty {
+                        view.stopAnimating()
+                        view.image = nil
+                        view.animationImages = frames
+                        view.animationDuration = image.duration
+                        view.animationRepeatCount = 0
+                        view.startAnimating()
+                    } else {
+                        view.stopAnimating()
+                        view.animationImages = nil
+                        view.image = image
+                    }
                 }
             }
             task?.resume()
