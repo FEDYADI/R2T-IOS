@@ -1,7 +1,74 @@
 import SwiftUI
 import UIKit
 import PhotosUI
+import ImageIO
+import UniformTypeIdentifiers
 import GoogleSignIn
+
+
+private struct RemoteProfileImage: UIViewRepresentable {
+    let url: URL
+
+    func makeUIView(context: Context) -> UIImageView {
+        let view = UIImageView()
+        view.contentMode = .scaleAspectFill
+        view.clipsToBounds = true
+        view.backgroundColor = .clear
+        view.image = UIImage(systemName: "person.fill")
+        return view
+    }
+
+    func updateUIView(_ view: UIImageView, context: Context) {
+        context.coordinator.load(url, into: view)
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    final class Coordinator {
+        private var loadedURL: URL?
+        private var task: URLSessionDataTask?
+
+        func load(_ url: URL, into view: UIImageView) {
+            guard loadedURL != url else { return }
+            loadedURL = url
+            task?.cancel()
+
+            task = URLSession.shared.dataTask(with: url) { data, _, _ in
+                guard let data,
+                      let source = CGImageSourceCreateWithData(data as CFData, nil)
+                else { return }
+
+                let count = CGImageSourceGetCount(source)
+                var frames: [UIImage] = []
+                var duration = 0.0
+
+                for i in 0..<min(count, 60) {
+                    guard let cg = CGImageSourceCreateImageAtIndex(source, i, nil) else { continue }
+                    let props = CGImageSourceCopyPropertiesAtIndex(source, i, nil) as? [CFString: Any]
+                    let gif = props?[kCGImagePropertyGIFDictionary] as? [CFString: Any]
+                    let delay = (gif?[kCGImagePropertyGIFUnclampedDelayTime] as? Double)
+                        ?? (gif?[kCGImagePropertyGIFDelayTime] as? Double)
+                        ?? 0.1
+                    frames.append(UIImage(cgImage: cg))
+                    duration += max(delay, 0.02)
+                }
+
+                let image: UIImage?
+                if count > 1, !frames.isEmpty {
+                    image = UIImage.animatedImage(with: frames, duration: duration)
+                } else {
+                    image = UIImage(data: data)
+                }
+
+                DispatchQueue.main.async {
+                    guard self.loadedURL == url else { return }
+                    view.image = image
+                }
+            }
+            task?.resume()
+        }
+    }
+}
 
 struct ContentView: View {
     @StateObject private var localization = R2TLocalization.shared
@@ -3010,12 +3077,30 @@ struct ContentView: View {
         guard let item else { return }
         do {
             guard let data = try await item.loadTransferable(type: Data.self),
-                  let image = UIImage(data: data),
-                  let jpeg = image.jpegData(compressionQuality: 0.82) else {
-                statusMessage = "Şəkil oxunmadı. Başqa şəkil seç."
+                  !data.isEmpty else {
+                statusMessage = "Şəkil oxunmadı."
                 return
             }
-            let result = try await R2TAPI.uploadProfileImage(jpeg, cover: cover)
+
+            let mime: String
+            let ext: String
+
+            if data.starts(with: Data("GIF87a".utf8)) || data.starts(with: Data("GIF89a".utf8)) {
+                mime = "image/gif"; ext = "gif"
+            } else if data.starts(with: [0x89, 0x50, 0x4E, 0x47]) {
+                mime = "image/png"; ext = "png"
+            } else if data.starts(with: [0xFF, 0xD8, 0xFF]) {
+                mime = "image/jpeg"; ext = "jpg"
+            } else {
+                let type = item.supportedContentTypes.first
+                mime = type?.preferredMIMEType ?? "image/jpeg"
+                ext = type?.preferredFilenameExtension ?? "jpg"
+            }
+
+            let result = try await R2TAPI.uploadProfileImage(
+                data, cover: cover, mimeType: mime, fileExtension: ext
+            )
+
             if let user = result["user"] as? [String: Any] {
                 currentUser = user
             } else {
@@ -3068,16 +3153,7 @@ struct ContentView: View {
         }()
 
         if let urlString, let url = URL(string: urlString) {
-            AsyncImage(url: url) { image in
-                image.resizable().scaledToFill()
-            } placeholder: {
-                ZStack {
-                    panel
-                    Image(systemName: "person.fill")
-                        .font(.system(size: 34))
-                        .foregroundStyle(neonBlue)
-                }
-            }
+            RemoteProfileImage(url: url)
         } else {
             ZStack {
                 panel

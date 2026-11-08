@@ -234,7 +234,7 @@ enum R2TAPI {
         )
     }
 
-    static func uploadProfileImage(_ data: Data, cover: Bool) async throws -> [String: Any] {
+    static func uploadProfileImage(_ data: Data, cover: Bool, mimeType: String, fileExtension: String) async throws -> [String: Any] {
         let path = cover ? "/api/profile/cover" : "/api/profile/avatar"
         let boundary = "R2TBoundary-\(UUID().uuidString)"
         let url = baseURL.appendingPathComponent(String(path.dropFirst()))
@@ -252,8 +252,8 @@ enum R2TAPI {
 
         var body = Data()
         body.append(Data("--\(boundary)\r\n".utf8))
-        body.append(Data("Content-Disposition: form-data; name=\"image\"; filename=\"\(cover ? "cover" : "avatar").jpg\"\r\n".utf8))
-        body.append(Data("Content-Type: image/jpeg\r\n\r\n".utf8))
+        body.append(Data("Content-Disposition: form-data; name=\"image\"; filename=\"\(cover ? "cover" : "avatar").\(fileExtension)\"\r\n".utf8))
+        body.append(Data("Content-Type: \(mimeType)\r\n\r\n".utf8))
         body.append(data)
         body.append(Data("\r\n--\(boundary)--\r\n".utf8))
         req.httpBody = body
