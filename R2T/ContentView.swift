@@ -109,6 +109,7 @@ struct ContentView: View {
     @State private var selectedTab = 0
     @State private var directChatUserID = 0
     @State private var showSideMenu = false
+    @State private var showReels = false
     @State private var groups: [[String: Any]] = []
     @State private var groupsLoading = false
     @State private var groupsError = ""
@@ -215,6 +216,9 @@ struct ContentView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .preferredColorScheme(.dark)
+        .fullScreenCover(isPresented: $showReels) {
+            ReelsView()
+        }
         .sheet(isPresented: $showOtherProfile) {
             otherProfileView
                 .preferredColorScheme(.dark)
@@ -449,6 +453,18 @@ struct ContentView: View {
                         sideMenuItem("person.3.fill", title: localization.text("menu_groups"), tab: 2)
                         sideMenuItem("person.crop.circle.fill", title: localization.text("menu_profile"), tab: 3)
 
+                        Button {
+                            showSideMenu = false
+                            showReels = true
+                        } label: {
+                            Label("Reels", systemImage: "play.rectangle.fill")
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundStyle(.white)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(18)
+                        }
+                        .buttonStyle(.plain)
+
                         Spacer()
 
                         Button {
@@ -517,6 +533,16 @@ struct ContentView: View {
                 }
                 .buttonStyle(.plain)
                 Spacer()
+                Button {
+                    showReels = true
+                } label: {
+                    Image(systemName: "play.rectangle.fill")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundStyle(neonBlue)
+                        .padding(11)
+                        .background(panel)
+                        .clipShape(Circle())
+                }
                 Button {
                     Task { await loadPosts() }
                 } label: {

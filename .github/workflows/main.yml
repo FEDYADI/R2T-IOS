@@ -39,7 +39,13 @@ jobs:
               type: application
               platform: iOS
               sources:
-                - R2T
+                - path: R2T
+                  excludes:
+                    - "**/*.backup*"
+                    - "**/*.before*"
+                    - "**/*.pre-*"
+                    - "**/*.google-backup*"
+                    - "**/*.groups*"
               dependencies:
                 - package: GoogleSignIn
                   product: GoogleSignIn
