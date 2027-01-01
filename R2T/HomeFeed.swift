@@ -8,7 +8,7 @@ private func c(_ r: Int, _ g: Int, _ b: Int) -> Color {
 }
 private let bgColor = c(8, 11, 23)
 private let surface = c(17, 23, 42)
-private let border = c(36, 47, 78)
+private let lineColor = c(36, 47, 78)
 private let muted = c(163, 178, 210)
 private let accent = c(47, 123, 255)
 private let accent2 = c(34, 211, 255)
@@ -386,7 +386,7 @@ struct R2TNavBar: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Rectangle().fill(border).frame(height: 1)
+            Rectangle().fill(lineColor).frame(height: 1)
             GeometryReader { geo in
                 let slot = (geo.size.width - 8) / 6
                 let index = CGFloat(navTabs.firstIndex(of: selected) ?? 0)
@@ -426,7 +426,7 @@ struct R2TNavBar: View {
                     Avatar(path: avatar, size: 26)
                         .opacity(active ? 1 : 0.75)
                         .frame(width: 34, height: 34)
-                        .overlay(Circle().stroke(active ? accent2 : border, lineWidth: 2))
+                        .overlay(Circle().stroke(active ? accent2 : lineColor, lineWidth: 2))
                 } else {
                     Icon(name: active ? navFilled[i] : navOutline[i], size: 27)
                         .foregroundColor(active ? .white : muted)
@@ -653,7 +653,7 @@ struct HomeFeedView: View {
                     .padding(.horizontal, 14)
                     .frame(height: 48)
                     .background(surface, in: RoundedRectangle(cornerRadius: 18))
-                    .overlay(RoundedRectangle(cornerRadius: 18).stroke(border, lineWidth: 1))
+                    .overlay(RoundedRectangle(cornerRadius: 18).stroke(lineColor, lineWidth: 1))
                 Button {
                     searching = false
                     query = ""
