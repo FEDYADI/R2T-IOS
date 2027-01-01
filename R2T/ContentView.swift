@@ -87,6 +87,7 @@ struct ContentView: View {
     @State private var password = ""
 
     @State private var showRegisterSheet = false
+    @State private var showForgotSheet = false
     @State private var showVerifySheet = false
     @State private var registerName = ""
     @State private var registerUsername = ""
@@ -357,6 +358,19 @@ struct ContentView: View {
                         .foregroundStyle(.red)
                         .frame(maxWidth: .infinity)
                         .multilineTextAlignment(.center)
+                }
+
+                Button {
+                    showForgotSheet = true
+                } label: {
+                    Text(Locale.preferredLanguages.first?.hasPrefix("az") == true ? "Şifrəni unutdun?" :
+                         Locale.preferredLanguages.first?.hasPrefix("ru") == true ? "Забыли пароль?" :
+                         Locale.preferredLanguages.first?.hasPrefix("tr") == true ? "Şifreni mi unuttun?" : "Forgot password?")
+                        .font(.footnote)
+                        .frame(maxWidth: .infinity)
+                }
+                .sheet(isPresented: $showForgotSheet) {
+                    ForgotPasswordView(email: email)
                 }
 
                 Button {
