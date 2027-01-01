@@ -2162,15 +2162,6 @@ struct ContentView: View {
                         .padding(.top, 6)
                 }
 
-                VStack(spacing: 0) {
-                    profileInfo(localization.text("profile_email"), value: currentUser["email"] as? String ?? "—")
-                }
-                .padding(.horizontal, 15)
-                .background(panel)
-                .clipShape(RoundedRectangle(cornerRadius: 16))
-                .padding(.horizontal, 14)
-                .padding(.top, 18)
-
                 VStack(alignment: .leading, spacing: 14) {
                     HStack {
                         Text(localization.text("profile_posts"))
