@@ -54,6 +54,7 @@ jobs:
                 properties:
                   GIDClientID: "604284205800-k5bh53v3bi25oa188rdept7gnoteacs4.apps.googleusercontent.com"
                   GIDServerClientID: "604284205800-50t8gftd0gjanq5rf43cm65upst539oc.apps.googleusercontent.com"
+                  NSCameraUsageDescription: "R2T paylaşım şəkli çəkmək üçün kameradan istifadə edir."
                   BGTaskSchedulerPermittedIdentifiers:
                     - lat.r2t.background.refresh
                   UIBackgroundModes:

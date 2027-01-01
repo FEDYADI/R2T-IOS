@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 import GoogleSignIn
 
 
-private struct RemoteProfileImage: UIViewRepresentable {
+struct RemoteProfileImage: UIViewRepresentable {
     let url: URL
 
     func makeUIView(context: Context) -> UIImageView {
@@ -110,6 +110,7 @@ struct ContentView: View {
     @State private var directChatUserID = 0
     @State private var showSideMenu = false
     @State private var showReels = false
+    @State private var feedRefresh = 0
     @State private var groups: [[String: Any]] = []
     @State private var groupsLoading = false
     @State private var groupsError = ""
@@ -390,7 +391,9 @@ struct ContentView: View {
     private var appView: some View {
         VStack(spacing: 0) {
             if selectedTab == 0 {
-                postFeedView
+                homeView(search: false)
+            } else if selectedTab == 4 {
+                homeView(search: true)
             } else if selectedTab == 1 {
                 messagesPlaceholder
             } else if selectedTab == 2 {
@@ -399,20 +402,11 @@ struct ContentView: View {
                 profileView
             }
 
-            HStack(spacing: 0) {
-                tabButton("house.fill", title: localization.text("home"), tab: 0)
-                tabButton("bubble.left.and.bubble.right.fill", title: localization.text("chats"), tab: 1)
-                tabButton("person.3.fill", title: localization.text("groups"), tab: 2)
-                tabButton("person.crop.circle.fill", title: localization.text("profile"), tab: 3)
-            }
-            .padding(.top, 11)
-            .padding(.bottom, 5)
-            .background(panel)
-            .overlay(alignment: .top) {
-                Rectangle()
-                    .fill(.white.opacity(0.08))
-                    .frame(height: 1)
-            }
+            R2TNavBar(
+                selected: $selectedTab,
+                avatar: currentUser["avatar"] as? String ?? "",
+                onReels: { showReels = true }
+            )
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlay {
@@ -507,136 +501,30 @@ struct ContentView: View {
         .buttonStyle(.plain)
     }
 
-    private var postFeedView: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 10) {
-                Button {
-                    withAnimation(.easeInOut(duration: 0.25)) {
-                        showSideMenu = true
-                    }
-                } label: {
-                    HStack(spacing: 10) {
-                        Image("R2TLogo")
-                            .resizable().scaledToFit()
-                            .frame(width: 40, height: 40)
-                            .clipShape(RoundedRectangle(cornerRadius: 12))
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("R2T")
-                                .font(.system(size: 24, weight: .bold))
-                                .foregroundStyle(neonBlue)
-                            Text(localization.text("tagline"))
-                                .font(.caption)
-                                .foregroundStyle(.white.opacity(0.6))
-                        }
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                Spacer()
-                Button {
-                    showReels = true
-                } label: {
-                    Image(systemName: "play.rectangle.fill")
-                        .font(.system(size: 18, weight: .semibold))
-                        .foregroundStyle(neonBlue)
-                        .padding(11)
-                        .background(panel)
-                        .clipShape(Circle())
-                }
-                Button {
-                    Task { await loadPosts() }
-                } label: {
-                    Image(systemName: "arrow.clockwise")
-                        .font(.system(size: 18, weight: .semibold))
-                        .foregroundStyle(neonBlue)
-                        .padding(11)
-                        .background(panel)
-                        .clipShape(Circle())
-                }
-                Button {
-                    selectedTab = 3
-                } label: {
-                    Image(systemName: "person.crop.circle")
-                        .font(.system(size: 27))
-                        .foregroundStyle(neonBlue)
-                }
+    private func homeView(search: Bool) -> some View {
+        HomeFeedView(
+            ownId: (currentUser["id"] as? NSNumber)?.intValue ?? 0,
+            refresh: feedRefresh,
+            startWithSearch: search,
+            openMenu: {
+                withAnimation(.easeInOut(duration: 0.25)) { showSideMenu = true }
+            },
+            openMessages: { selectedTab = 1 },
+            openProfile: { openOtherProfile($0) },
+            openComments: { post in
+                comments = []
+                commentPost = post
+                Task { await loadComments(id: (post["id"] as? NSNumber)?.intValue ?? 0) }
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 11)
-
-            Rectangle().fill(.white.opacity(0.09)).frame(height: 1)
-
-            HStack(spacing: 10) {
-                profileImageURL(currentUser["avatar"] as? String)
-                    .frame(width: 39, height: 39)
-                    .clipShape(Circle())
-
-                TextField(localization.text("post_placeholder"), text: $postText, axis: .vertical)
-                    .lineLimit(1...4)
-                    .padding(12)
-                    .background(panel)
-                    .clipShape(RoundedRectangle(cornerRadius: 15))
-                Button {
-                    Task { await publishPost() }
-                } label: {
-                    if postBusy {
-                        ProgressView().tint(.white)
-                    } else {
-                        Image(systemName: "paperplane.fill")
-                    }
-                }
-                .frame(width: 42, height: 42)
-                .background(neonBlue)
-                .foregroundStyle(.white)
-                .clipShape(Circle())
-                .disabled(postBusy || postText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            }
-            .padding(12)
-
-            if !chatError.isEmpty {
-                Text(chatError)
-                    .font(.caption)
-                    .foregroundStyle(.orange)
-                    .padding(.horizontal, 12)
-            }
-
-            if posts.isEmpty {
-                Spacer()
-                if postsLoading {
-                    ProgressView(localization.text("loading_posts")).tint(neonBlue)
-                } else {
-                    Image(systemName: "text.bubble")
-                        .font(.system(size: 40))
-                        .foregroundStyle(neonBlue)
-                    Text(localization.text("no_posts"))
-                        .font(.headline)
-                        .padding(.top, 8)
-                    Text(localization.text("first_post"))
-                        .font(.subheadline)
-                        .foregroundStyle(.white.opacity(0.6))
-                }
-                Spacer()
-            } else {
-                ScrollView {
-                    LazyVStack(spacing: 1) {
-                        ForEach(Array(posts.enumerated()), id: \.offset) { index, post in
-                            postCard(post, index: index)
-                            Rectangle()
-                                .fill(.white.opacity(0.08))
-                                .frame(height: 1)
-                        }
-                    }
-                }
-                .refreshable { await loadPosts() }
-            }
-        }
-        .task {
-            if posts.isEmpty { await loadPosts() }
-        }
-        .sheet(item: Binding(
-            get: { commentPost.flatMap { PostSheetItem(post: $0) } },
-            set: { commentPost = $0?.post }
-        )) { item in
+        )
+        .id(search)
+        .sheet(
+            item: Binding(
+                get: { commentPost.flatMap { PostSheetItem(post: $0) } },
+                set: { commentPost = $0?.post }
+            ),
+            onDismiss: { feedRefresh += 1 }
+        ) { item in
             commentsSheet(post: item.post)
                 .preferredColorScheme(.dark)
         }
@@ -645,122 +533,6 @@ struct ContentView: View {
     private struct PostSheetItem: Identifiable {
         let post: [String: Any]
         var id: Int { post["id"] as? Int ?? 0 }
-    }
-
-    private func postCard(_ post: [String: Any], index: Int) -> some View {
-        let name = post["name"] as? String ?? post["username"] as? String ?? "R2T istifadəçisi"
-        let username = post["username"] as? String ?? "user"
-        let content = post["content"] as? String ?? ""
-        let verified = post["verified"] as? Bool ?? false
-        let liked = post["liked"] as? Bool ?? false
-        let reposted = post["reposted"] as? Bool ?? false
-        let id = post["id"] as? Int ?? 0
-
-        return VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 10) {
-                Button {
-                    let authorID = (post["user_id"] as? Int)
-                        ?? (post["user_id"] as? NSNumber)?.intValue
-                        ?? (post["author_id"] as? Int)
-                        ?? (post["author_id"] as? NSNumber)?.intValue
-                        ?? 0
-                    if authorID > 0 {
-                        openOtherProfile(authorID)
-                    } else {
-                        otherProfileError = "Müəllif ID-si paylaşım məlumatında tapılmadı."
-                    }
-                } label: {
-                    HStack(spacing: 10) {
-                        ZStack {
-                            Circle()
-                                .fill(neonBlue.opacity(0.18))
-                                .frame(width: 43, height: 43)
-
-                            if let avatar = post["avatar"] as? String,
-                               !avatar.isEmpty {
-                                profileImageURL(avatar)
-                                    .frame(width: 43, height: 43)
-                                    .clipShape(Circle())
-                            } else {
-                                Text(String(name.prefix(1)).uppercased())
-                                    .font(.headline)
-                                    .foregroundStyle(neonBlue)
-                            }
-                        }
-
-                        VStack(alignment: .leading, spacing: 3) {
-                            HStack(spacing: 4) {
-                                Text(name)
-                                    .font(.system(size: 14, weight: .bold))
-
-                                if verified {
-                                    Image(systemName: "checkmark.seal.fill")
-                                        .foregroundStyle(neonBlue)
-                                        .font(.system(size: 12))
-                                }
-                            }
-
-                            Text("@\(username)")
-                                .font(.caption)
-                                .foregroundStyle(.white.opacity(0.5))
-                        }
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                Spacer()
-                Menu {
-                    ShareLink(item: "https://share.r2t.lat/p/\(id)") {
-                        Label(localization.text("share"), systemImage: "square.and.arrow.up")
-                    }
-                    Button {
-                        UIPasteboard.general.string = "https://share.r2t.lat/p/\(id)"
-                    } label: {
-                        Label(localization.text("copy_link"), systemImage: "link")
-                    }
-                } label: {
-                    Image(systemName: "ellipsis")
-                        .foregroundStyle(.white.opacity(0.7))
-                        .padding(8)
-                }
-            }
-
-            Text(content)
-                .font(.system(size: 16))
-                .textSelection(.enabled)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            HStack(spacing: 0) {
-                Button {
-                    Task { await toggleLike(id: id, index: index) }
-                } label: {
-                    Label("\(post["likes"] as? Int ?? 0)", systemImage: liked ? "heart.fill" : "heart")
-                        .foregroundStyle(liked ? .red : .white.opacity(0.8))
-                        .frame(maxWidth: .infinity, minHeight: 40)
-                }
-                Button {
-                    commentPost = post
-                    Task { await loadComments(id: id) }
-                } label: {
-                    Label("\(post["comments"] as? Int ?? 0)", systemImage: "bubble.right")
-                        .foregroundStyle(.white.opacity(0.8))
-                        .frame(maxWidth: .infinity, minHeight: 40)
-                }
-                Button {
-                    Task { await toggleRepost(id: id, index: index) }
-                } label: {
-                    Label("\(post["reposts"] as? Int ?? 0)", systemImage: "arrow.2.squarepath")
-                        .foregroundStyle(reposted ? neonBlue : .white.opacity(0.8))
-                        .frame(maxWidth: .infinity, minHeight: 40)
-                }
-            }
-            .font(.system(size: 13, weight: .medium))
-            .buttonStyle(.plain)
-            .background(panel.opacity(0.8))
-            .clipShape(RoundedRectangle(cornerRadius: 13))
-        }
-        .padding(15)
-        .background(background)
     }
 
     private func commentsSheet(post: [String: Any]) -> some View {
