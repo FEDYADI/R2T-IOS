@@ -22,6 +22,10 @@ struct RemoteProfileImage: UIViewRepresentable {
         context.coordinator.load(url, into: view)
     }
 
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UIImageView, context: Context) -> CGSize? {
+        proposal.replacingUnspecifiedDimensions()
+    }
+
     func makeCoordinator() -> Coordinator { Coordinator() }
 
     final class Coordinator {
@@ -2160,8 +2164,6 @@ struct ContentView: View {
 
                 VStack(spacing: 0) {
                     profileInfo(localization.text("profile_email"), value: currentUser["email"] as? String ?? "—")
-                    Divider().overlay(.white.opacity(0.08))
-                    profileInfo(localization.text("profile_username"), value: currentUser["username"] as? String ?? "—")
                 }
                 .padding(.horizontal, 15)
                 .background(panel)
