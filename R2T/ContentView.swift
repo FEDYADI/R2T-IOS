@@ -2034,10 +2034,14 @@ struct ContentView: View {
                 .padding(.bottom, 16)
 
                 ZStack(alignment: .bottomLeading) {
-                    profileImageURL(currentUser["cover"] as? String)
-                        .frame(height: 170)
+                    Color.clear
                         .frame(maxWidth: .infinity)
+                        .frame(height: 170)
+                        .overlay {
+                            profileImageURL(currentUser["cover"] as? String)
+                        }
                         .clipped()
+                        .contentShape(Rectangle())
                         .background(
                             LinearGradient(
                                 colors: [neonBlue.opacity(0.65), panel, background],
